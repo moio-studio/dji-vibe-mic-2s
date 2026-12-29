@@ -67,7 +67,7 @@ Record:
 
 1. Launch `".build/Vibe Mic 2S.app"`.
 2. Turn **off** both power-button toggles (`Tap Power` and `Double-tap Power`) so the app operates in pure USB HID mode.
-3. Grant **Input Monitoring** and **Accessibility** permissions when prompted.
+3. Grant **Input Monitoring** and **Accessibility** permissions when prompted. (After updating or rebuilding an ad-hoc signed app, remove and re-add the entry—see [Code Signing & macOS Permissions](README.md#code-signing--macos-permissions-updating--rebuilding), or build with `CODESIGN_IDENTITY="Your Cert Name" ./build.sh`.)
 4. Click **Start listening**.
 5. Verify the status shows **Connected and listening** (and Power button shows **Off**).
 6. Single-tap the transmitter **Link** button in a text field or dictation app:

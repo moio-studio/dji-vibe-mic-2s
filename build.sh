@@ -45,7 +45,8 @@ if [[ -n "$minimum" && "$minimum" != 26.0 ]] && (( ${minimum%%.*} >= 26 )); then
 fi
 if codesign -d "$embedded" 2>/dev/null; then codesign --remove-signature "$embedded"; fi
 install_name_tool -id "$install_name" "$embedded"
-codesign --force --sign - --timestamp=none "$embedded"
+sign_identity="${CODESIGN_IDENTITY:--}"
+codesign --force --sign "$sign_identity" --timestamp=none "$embedded"
 
 clang++ -std=c++17 -Wall -O2 -I"$prefix/include/libusb-1.0" \
     -c Sources/Bridge/power.cpp -o .build/power.o
@@ -60,7 +61,7 @@ stage=$(mktemp -d "${TMPDIR:-/tmp}/VibeMic2S.XXXXXXXX")
 trap 'rm -rf "$stage"' EXIT
 staged="$stage/Vibe Mic 2S.app"
 ditto --norsrc --noextattr "$app" "$staged"
-codesign --force --sign - --timestamp=none "$staged"
+codesign --force --sign "$sign_identity" --timestamp=none "$staged"
 codesign --verify --strict --deep "$staged"
 ditto --norsrc --noextattr "$staged" "$app"
 codesign --verify --deep "$app"

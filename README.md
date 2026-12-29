@@ -80,6 +80,23 @@ Explore the UI, rotatable Metal transmitter model, shortcut editor, and 3-langua
 
 See [TESTING.md](TESTING.md) for the full offline and DJI Mic Mini 2S hardware verification checklist.
 
+## Code Signing & macOS Permissions (Updating / Rebuilding)
+
+Vibe Mic 2S is currently **ad-hoc signed** (`-`) and is not signed or notarized with a paid Apple Developer ID.
+
+Because macOS ties ad-hoc permissions to the exact binary hash, updating to a new release or rebuilding from source can invalidate previously granted permissions. After updating or rebuilding:
+
+1. Open **System Settings → Privacy & Security → Accessibility** and **Input Monitoring**.
+2. Select the old **Vibe Mic 2S** entry and click **`-`** to remove it, then add the new **Vibe Mic 2S.app** (or toggle the existing entry **OFF** and back **ON**).
+3. Quit and relaunch **Vibe Mic 2S**.
+
+> [!TIP]
+> **Optional tip for local builders:** If you rebuild frequently on your own Mac, you can create a free self-signed **Code Signing** certificate in **Keychain Access** (Certificate Assistant → Create a Certificate…, Certificate Type: Code Signing) and build with:
+> ```sh
+> CODESIGN_IDENTITY="Your Cert Name" ./build.sh
+> ```
+> Signing with the same local certificate lets macOS preserve your Accessibility and Input Monitoring permissions across rebuilds.
+
 ## License
 
 MIT — see [LICENSE](LICENSE). Third-party notices and preserved upstream licenses are in [NOTICE.md](NOTICE.md) and `Licenses/`. Not affiliated with or endorsed by DJI.
