@@ -23,10 +23,10 @@ int setting(const TX& t, const char* key) {
 }
 
 bool safe(const TX& t) {
-    return setting(t, "record_button") && setting(t, "noise_button") &&
-           !setting(t, "auto_record") && !setting(t, "low_power_record") &&
-           !setting(t, "loop_record") && !setting(t, "auto_record_2s") &&
-           !setting(t, "auto_record_rx") && t.noise!="unknown";
+    // Allow DJI Mic Mini 2S loop/auto-recording defaults out of the box;
+    // require a known noise state and at least one button enabled.
+    return (setting(t, "record_button") || setting(t, "noise_button")) &&
+           t.noise!="unknown";
 }
 
 std::string diagnostic;
@@ -57,15 +57,20 @@ int eligibility(const TX& t) {
         recordDiagnostic(t);
         return Unsafe;
     }
-    return t.remaining>0 ? Ready : NoSpace;
+    if (t.remaining<=0 && !setting(t, "loop_record") && setting(t, "record_button")) {
+        return NoSpace;
+    }
+    return Ready;
 }
 
 Edge edge(const TX& base, const TX& now) {
     if (base.recording || base.serial!=now.serial || base.index!=now.index || !safe(now))
         return Edge::Reject;
-    if (now.recording) return now.noise==base.noise ? Edge::Record : Edge::Reject;
+    if (now.recording) {
+        return (setting(now, "record_button") && now.noise==base.noise) ? Edge::Record : Edge::Reject;
+    }
     if (base.noise==now.noise) return Edge::Idle;
-    return (base.noise=="none")!=(now.noise=="none") ? Edge::Noise : Edge::Reject;
+    return (setting(now, "noise_button") && (base.noise=="none")!=(now.noise=="none")) ? Edge::Noise : Edge::Reject;
 }
 
 // The only possible writes are stop (always zero) and restore noise to its baseline.
@@ -191,7 +196,7 @@ struct Session {
         }
         auto e=edge(base,t);
         if (e==Edge::Reject) return Interrupted;
-        if (e==Edge::Idle) return t.remaining>0 ? Waiting : NoSpace;
+        if (e==Edge::Idle) return (t.remaining>0 || setting(t, "loop_record") || !setting(t, "record_button")) ? Waiting : NoSpace;
         pending=e;
         return e==Edge::Record ? ReturnKey : UndoKey;
     }

@@ -18,9 +18,12 @@ struct Fixture {
     unsigned receivers=1;
     uint16_t productIds[2]{0x4015, 0x4015};
     uint8_t mask=1, txMarker='A', rxMarker='B';
-    bool recording=false, noise=false, loop=false, reject=false, loseFirst=false;
+    bool recording=false, noise=false, loop=false, lowPower=false, autoRecord=false;
+    bool recordButton=true, noiseButton=true;
+    bool reject=false, loseFirst=false;
     bool corrupt=false, invalidEndpoint=false, nonBulkEndpoint=false;
     bool autoRecord2s=false, autoRecordRx=false;
+    uint16_t remaining=42;
     uint8_t epIn=0x84, epOut=0x04, txByte25Extra=0;
     int extraEndpointCount=0;
     uint8_t epExtra=0x85;
@@ -49,11 +52,13 @@ static Bytes status() {
     };
     Bytes receiver(32), tx(26);
     receiver[24]=fake.mask;
-    tx[0]=0x80;
+    tx[0]=fake.noiseButton?0x80:0;
     tx[1]=fake.noise;
+    tx[2]=fake.autoRecord?0x80:0;
     tx[3]=fake.recording?0x10:0;
-    tx[5]=fake.loop?0x28:0x20;
-    tx[10]=42;
+    tx[5]=uint8_t((fake.recordButton?0x20:0)|(fake.lowPower?0x10:0)|(fake.loop?0x08:0));
+    tx[10]=uint8_t(fake.remaining&0xff);
+    tx[11]=uint8_t(fake.remaining>>8);
     tx[25]=uint8_t((fake.autoRecord2s?0x10:0)|(fake.autoRecordRx?0x20:0)|fake.txByte25Extra);
     add(1,0,Bytes(12,fake.rxMarker));
     add(3,0,receiver);
@@ -154,21 +159,42 @@ int main(){
                    {"low_power_record",0},{"loop_record",0}};
     base.noise="none"; base.remaining=1;
     assert(eligibility(base)==Ready);
-    for (auto& setting:base.settings) {
-        auto unsafe=base;
-        unsafe.settings[setting.first]^=1;
-        assert(eligibility(unsafe)==Unsafe);
+    // Loop, low-power, and startup auto-recording flags are allowed on DJI Mic Mini 2S.
+    {
+        auto relaxed=base;
+        for (const char* key:{"auto_record","low_power_record","loop_record","auto_record_2s","auto_record_rx"}) {
+            relaxed.settings[key]=1;
+        }
+        assert(eligibility(relaxed)==Ready);
+        relaxed.remaining=0;
+        assert(eligibility(relaxed)==Ready);
     }
-    for (const char* key:{"auto_record_2s","auto_record_rx"}) {
-        auto unsafe=base;
-        unsafe.settings[key]=1;
-        assert(eligibility(unsafe)==Unsafe);
+    // At least one button must remain enabled and noise state must be known.
+    {
+        auto recOnly=base; recOnly.settings["noise_button"]=0;
+        assert(eligibility(recOnly)==Ready);
+        auto recNow=recOnly; recNow.recording=true;
+        assert(edge(recOnly,recNow)==Edge::Record);
+        auto ncNow=recOnly; ncNow.noise="basic";
+        assert(edge(recOnly,ncNow)==Edge::Reject);
     }
     {
-        auto ok=base;
-        ok.settings["auto_record_2s"]=0;
-        ok.settings["auto_record_rx"]=0;
-        assert(eligibility(ok)==Ready);
+        auto ncOnly=base; ncOnly.settings["record_button"]=0; ncOnly.remaining=0;
+        assert(eligibility(ncOnly)==Ready);
+        auto ncNow=ncOnly; ncNow.noise="basic";
+        assert(edge(ncOnly,ncNow)==Edge::Noise);
+        auto recNow=ncOnly; recNow.recording=true;
+        assert(edge(ncOnly,recNow)==Edge::Reject);
+    }
+    {
+        auto neither=base;
+        neither.settings["record_button"]=0;
+        neither.settings["noise_button"]=0;
+        assert(eligibility(neither)==Unsafe);
+    }
+    {
+        auto unknownNoise=base; unknownNoise.noise="unknown";
+        assert(eligibility(unknownNoise)==Unsafe);
     }
     auto conflict=base;
     conflict.remaining=0;
@@ -203,29 +229,34 @@ int main(){
         assert(nextPower()==ReturnKey && restoreMic()==Ready && fake.writes==1);
         disconnectMic();
     }
-    fake=Fixture{}; fake.autoRecord2s=true;
+    // Real DJI Mic Mini 2S config: loop_record=1, low_power_record=1, and auto_record*=1 must work seamlessly.
+    fake=Fixture{}; fake.mask=2; fake.loop=true; fake.lowPower=true;
+    fake.autoRecord=true; fake.autoRecord2s=true; fake.autoRecordRx=true; fake.remaining=0;
+    assert(connectMic()==Ready && nextPower()==Waiting);
+    fake.recording=true;
+    assert(nextPower()==ReturnKey && restoreMic()==Ready && !fake.recording);
+    assert(fake.writes==1 && fake.command[16]==2 && !fake.command[19]);
+    TestClock::tick+=std::chrono::milliseconds(500);
+    fake.noise=true;
+    assert(nextPower()==UndoKey && restoreMic()==Ready && !fake.noise);
+    assert(fake.writes==2 && fake.command[16]==0x38 && !fake.command[19]);
+    disconnectMic();
+    // Both buttons disabled triggers Unsafe and populates lastPowerDiagnostic().
+    fake=Fixture{}; fake.recordButton=false; fake.noiseButton=false; fake.autoRecord2s=true; fake.autoRecordRx=true;
     assert(connectMic()==Unsafe && !fake.writes);
+    assert(std::string(lastPowerDiagnostic()).find("rec_btn=0") != std::string::npos);
+    assert(std::string(lastPowerDiagnostic()).find("nc_btn=0") != std::string::npos);
     assert(std::string(lastPowerDiagnostic()).find("auto_2s=1") != std::string::npos);
-    assert(std::string(lastPowerDiagnostic()).find("v25=10") != std::string::npos);
-    fake=Fixture{}; fake.autoRecordRx=true;
-    assert(connectMic()==Unsafe && !fake.writes);
     assert(std::string(lastPowerDiagnostic()).find("auto_rx=1") != std::string::npos);
-    assert(std::string(lastPowerDiagnostic()).find("v25=20") != std::string::npos);
-    fake=Fixture{};
-    assert(connectMic()==Ready && nextPower()==Waiting);
-    fake.autoRecord2s=true;
-    assert(nextPower()==Unsafe && !fake.writes);
-    fake=Fixture{};
-    assert(connectMic()==Ready && nextPower()==Waiting);
-    fake.autoRecordRx=true;
-    assert(nextPower()==Unsafe && !fake.writes);
+    assert(std::string(lastPowerDiagnostic()).find("v25=30") != std::string::npos);
     fake=Fixture{}; fake.corrupt=true;
     assert(connectMic()==Interrupted);
     fake=Fixture{}; fake.recording=true;
     assert(connectMic()==Busy && !fake.writes && fake.recording);
     assert(restoreMic()==Interrupted);
     fake.recording=false; fake.loop=true;
-    assert(connectMic()==Unsafe && !fake.writes);
+    assert(connectMic()==Ready && !fake.writes);
+    disconnectMic();
 
     for (uint16_t pid:{0x4015, 0x4115}) for (uint8_t wire:{1,2,4,8}) {
         fake=Fixture{}; fake.productIds[0]=pid; fake.mask=wire; fake.noise=wire==4;
@@ -266,7 +297,9 @@ int main(){
     assert(nextPower()==WrongDevice && !fake.writes);
     assert(connectMic()==Ready);
     fake.loop=true; fake.recording=true;
-    assert(nextPower()==Unsafe && !fake.writes);
+    assert(nextPower()==ReturnKey && restoreMic()==Ready && !fake.recording);
+    fake.recordButton=false; fake.noiseButton=false;
+    assert(nextPower()==Unsafe && fake.writes==1);
     fake=Fixture{};
     assert(connectMic()==Ready);
     fake.recording=true;

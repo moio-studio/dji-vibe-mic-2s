@@ -29,7 +29,7 @@
 > [!NOTE]
 > **実機動作確認状況（v0.1.0）:**
 > - **動作確認済み（DJI Mic Mini 2S / `0x2ca3:0x4015`）:** リンクボタン単押し（`Fn`）は実機で動作を確認済みです。
-> - **検証中（初期設定はオフ）:** 電源ボタン単押し（`Return`）・2 回押し（`⌘Z`）は現在、実機で Interface 4 Alt 1 の接続および録音状態の検知はできるものの、`unsafeSettings` 判定により本体録音が開始されます。原因調査・回避策を検討中です。`0x4015` / `0x4115` の検証レポートは [Issues](https://github.com/moio-studio/dji-vibe-mic-2s/issues) で歓迎します。
+> - **検証中（初期設定はオフ）:** 電源ボタン単押し（`Return`）・2 回押し（`⌘Z`）は Interface 4 Alt 1（`0x84`/`0x04`）経由で動作します。DJI Mimo でループ録音・低電力時自動録音・起動時自動録音をオフにする必要はありません（送信機のボタン操作が有効であればそのまま利用できます）。緩和後の実機確認を進めていますので、`0x4015` / `0x4115` の検証レポートは [Issues](https://github.com/moio-studio/dji-vibe-mic-2s/issues) で歓迎します。
 
 <p align="center">
   <img src="docs/images/settings-ja.png" width="800" alt="Vibe Mic 2S の日本語オフラインプレビュー画面。回転可能な送信機モデル、English/日本語/中文切替、3 つのショートカット設定を表示。">

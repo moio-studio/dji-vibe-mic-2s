@@ -29,7 +29,7 @@
 > [!NOTE]
 > **实机验证状态（v0.1.0）：**
 > - **已实机验证（DJI Mic Mini 2S / `0x2ca3:0x4015`）：** 配对键单击（`Fn`）通过 USB HID 在真机上工作正常。
-> - **实验中 / 排查中（默认关闭）：** 电源键单击（`Return`）与双击（`⌘Z`）在 2S 真机上已能打开 Interface 4 Alt 1 并检测到录音状态变化，但因触发 `unsafeSettings` 导致按下电源键会启动内录而未被拦截。协议适配与替代方案排查中，欢迎在 [Issues](https://github.com/moio-studio/dji-vibe-mic-2s/issues) 提交 `0x4015` / `0x4115` 测试报告。
+> - **实验中（默认关闭）：** 电源键单击（`Return`）与双击（`⌘Z`）通过 Interface 4 Alt 1（`0x84`/`0x04`）工作。在 DJI Mic Mini 2S 上**无需**在 DJI Mimo 中关闭循环录音、低电量自动录音或开机自动录音，保持发射器按键功能开启即可。欢迎在 [Issues](https://github.com/moio-studio/dji-vibe-mic-2s/issues) 提交 `0x4015` / `0x4115` 实机测试报告。
 
 <p align="center">
   <img src="docs/images/settings-zh.png" width="800" alt="Vibe Mic 2S 中文离线预览界面，展示可旋转发射器模型、English/日本語/中文切换和三组可编辑快捷键。">

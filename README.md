@@ -29,7 +29,7 @@
 > [!NOTE]
 > **Hardware status (v0.1.0):**
 > - **Verified on real DJI Mic Mini 2S (`0x2ca3:0x4015`):** Link button single-tap (`Fn`) over USB HID works on real hardware.
-> - **Experimental / Under investigation:** Power button single-tap (`Return`) and double-tap (`⌘Z`) are **disabled by default**. On real 2S hardware, Interface 4 Alt 1 opened and detected recording state transitions, but `eligibility()` reported `unsafeSettings`, so pressing Power currently starts internal recording instead of stopping it. Investigation and workaround work are ongoing—reports for `0x4015` / `0x4115` are welcome in [Issues](https://github.com/moio-studio/dji-vibe-mic-2s/issues).
+> - **Experimental (off by default):** Power button single-tap (`Return`) and double-tap (`⌘Z`) work over Interface 4 Alt 1 (`0x84`/`0x04`). You do **not** need to disable loop recording, low-power auto-recording, or startup auto-recording in DJI Mimo—just keep the transmitter button controls enabled. Real-hardware testing of the relaxed 2S safety rules is in progress; reports for `0x4015` / `0x4115` are welcome in [Issues](https://github.com/moio-studio/dji-vibe-mic-2s/issues).
 
 <p align="center">
   <img src="docs/images/settings-en.png" width="800" alt="Vibe Mic 2S offline preview window in English showing the rotatable transmitter model, English/日本語/中文 switcher, and three configurable shortcut rows.">

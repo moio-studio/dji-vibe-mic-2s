@@ -63,9 +63,9 @@ enum DeviceStatus: CaseIterable {
     case .recording: language.text("内录结束后重试", "Retrying after recording", ja: "本体録音後に再試行")
     case .unsafeSettings:
       language.text(
-        "关闭循环、开机及低电量自动内录，开启按键内录和降噪",
-        "Disable loop, startup and low-power recording. Enable the record and noise reduction buttons.",
-        ja: "ループ・起動時・低電力時の自動録音をオフにし、録音ボタンとノイズキャンセリングを有効にしてください。"
+        "请在发射器设置中启用按键内录或降噪",
+        "Enable the record or noise reduction button on the transmitter.",
+        ja: "送信機の設定で録音ボタンまたはノイズキャンセリングボタンを有効にしてください。"
       )
     case .full: language.text("内录空间不足", "Recording storage full", ja: "録音容量が不足しています")
     case .wrongDevice: language.text("仅连接一个接收器和一个发射器", "Connect one receiver and one transmitter", ja: "受信機1台と送信機1台のみ接続してください")
