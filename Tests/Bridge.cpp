@@ -19,8 +19,13 @@ struct Fixture {
     uint16_t productIds[2]{0x4015, 0x4015};
     uint8_t mask=1, txMarker='A', rxMarker='B';
     bool recording=false, noise=false, loop=false, reject=false, loseFirst=false;
-    bool corrupt=false, invalidEndpoint=false;
+    bool corrupt=false, invalidEndpoint=false, nonBulkEndpoint=false;
+    bool autoRecord2s=false, autoRecordRx=false;
+    uint8_t epIn=0x84, epOut=0x04, txByte25Extra=0;
+    int extraEndpointCount=0;
+    uint8_t epExtra=0x85;
     int alt=0;
+    unsigned reads=0;
     unsigned writes=0;
     Packet command{};
     Bytes reply;
@@ -49,6 +54,7 @@ static Bytes status() {
     tx[3]=fake.recording?0x10:0;
     tx[5]=fake.loop?0x28:0x20;
     tx[10]=42;
+    tx[25]=uint8_t((fake.autoRecord2s?0x10:0)|(fake.autoRecordRx?0x20:0)|fake.txByte25Extra);
     add(1,0,Bytes(12,fake.rxMarker));
     add(3,0,receiver);
     add(1,fake.mask,Bytes(12,fake.txMarker));
@@ -78,13 +84,16 @@ int libusb_get_device_descriptor(libusb_device* dev,libusb_device_descriptor* d)
     return 0;
 }
 int libusb_get_active_config_descriptor(libusb_device*,libusb_config_descriptor** cfg){
-    static libusb_endpoint_descriptor ep[2]{};
-    ep[0].bmAttributes=ep[1].bmAttributes=2;
-    ep[0].bEndpointAddress=0x81;
-    ep[1].bEndpointAddress=fake.invalidEndpoint?2:1;
+    static libusb_endpoint_descriptor ep[3]{};
+    ep[0].bmAttributes=fake.nonBulkEndpoint?3:2;
+    ep[1].bmAttributes=2;
+    ep[2].bmAttributes=2;
+    ep[0].bEndpointAddress=fake.epIn;
+    ep[1].bEndpointAddress=fake.invalidEndpoint?uint8_t(fake.epIn+1):fake.epOut;
+    ep[2].bEndpointAddress=fake.epExtra;
     static libusb_interface_descriptor d{};
     d.bInterfaceNumber=4; d.bAlternateSetting=1; d.bInterfaceClass=255;
-    d.bInterfaceSubClass=240; d.bInterfaceProtocol=1; d.bNumEndpoints=2;
+    d.bInterfaceSubClass=240; d.bInterfaceProtocol=1; d.bNumEndpoints=uint8_t(2+fake.extraEndpointCount);
     d.endpoint=ep;
     static libusb_interface iface{&d,1};
     static libusb_config_descriptor config{};
@@ -108,7 +117,8 @@ int libusb_control_transfer(libusb_device_handle*,uint8_t type,uint8_t request,u
 int libusb_bulk_transfer(libusb_device_handle*,unsigned char endpoint,unsigned char* data,
                         int length,int* transferred,unsigned timeout){
     assert(fake.alt==1);
-    if (endpoint==0x81) {
+    if (endpoint==fake.epIn) {
+        ++fake.reads;
         TestClock::tick+=std::chrono::milliseconds(std::min(timeout,25u));
         Bytes report=status();
         report.insert(report.end(),fake.reply.begin(),fake.reply.end());
@@ -118,7 +128,7 @@ int libusb_bulk_transfer(libusb_device_handle*,unsigned char endpoint,unsigned c
         *transferred=int(report.size());
         return 0;
     }
-    assert(endpoint==1 && length==22);
+    assert(endpoint==fake.epOut && length==22);
     std::memcpy(fake.command.data(),data,22);
     assert(data[12]==fake.mask && !data[13] && !data[14] && !data[15]);
     assert(data[3]==dji::crc8(data,3) && dji::crc16(data,22)==0);
@@ -149,6 +159,17 @@ int main(){
         unsafe.settings[setting.first]^=1;
         assert(eligibility(unsafe)==Unsafe);
     }
+    for (const char* key:{"auto_record_2s","auto_record_rx"}) {
+        auto unsafe=base;
+        unsafe.settings[key]=1;
+        assert(eligibility(unsafe)==Unsafe);
+    }
+    {
+        auto ok=base;
+        ok.settings["auto_record_2s"]=0;
+        ok.settings["auto_record_rx"]=0;
+        assert(eligibility(ok)==Ready);
+    }
     auto conflict=base;
     conflict.remaining=0;
     assert(eligibility(conflict)==NoSpace);
@@ -169,6 +190,31 @@ int main(){
     assert(connectMic()==WrongDevice);
     fake=Fixture{}; fake.invalidEndpoint=true;
     assert(connectMic()==Interrupted);
+    fake=Fixture{}; fake.nonBulkEndpoint=true;
+    assert(connectMic()==Interrupted);
+    fake=Fixture{}; fake.extraEndpointCount=1; fake.epExtra=0x85;
+    assert(connectMic()==Interrupted);
+    fake=Fixture{}; fake.extraEndpointCount=1; fake.epExtra=0x05;
+    assert(connectMic()==Interrupted);
+    for (auto pair:std::initializer_list<std::pair<uint8_t,uint8_t>>{{0x81,0x01},{0x84,0x04}}) {
+        fake=Fixture{}; fake.epIn=pair.first; fake.epOut=pair.second; fake.txByte25Extra=0x40;
+        assert(connectMic()==Ready && fake.reads>0);
+        fake.recording=true;
+        assert(nextPower()==ReturnKey && restoreMic()==Ready && fake.writes==1);
+        disconnectMic();
+    }
+    fake=Fixture{}; fake.autoRecord2s=true;
+    assert(connectMic()==Unsafe && !fake.writes);
+    fake=Fixture{}; fake.autoRecordRx=true;
+    assert(connectMic()==Unsafe && !fake.writes);
+    fake=Fixture{};
+    assert(connectMic()==Ready && nextPower()==Waiting);
+    fake.autoRecord2s=true;
+    assert(nextPower()==Unsafe && !fake.writes);
+    fake=Fixture{};
+    assert(connectMic()==Ready && nextPower()==Waiting);
+    fake.autoRecordRx=true;
+    assert(nextPower()==Unsafe && !fake.writes);
     fake=Fixture{}; fake.corrupt=true;
     assert(connectMic()==Interrupted);
     fake=Fixture{}; fake.recording=true;
@@ -234,5 +280,5 @@ int main(){
     fake.recording=true; fake.reject=true;
     assert(nextPower()==ReturnKey && restoreMic()==HardwareError);
     assert(fake.writes==1 && fake.recording && !fake.alt);
-    puts("PASS offline USB discovery (0x4015 & 0x4115), mixed-PID rejection, all four TX slots, native behavior, retry and safety checks");
+    puts("PASS offline USB discovery (0x4015 & 0x4115), dynamic bulk endpoints (0x81/0x01 & 0x84/0x04), 2S auto-record safety bits, mixed-PID rejection, all four TX slots, native behavior, retry and safety checks");
 }

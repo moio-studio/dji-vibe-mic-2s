@@ -9,6 +9,8 @@ inline const DeviceSetting deviceSettings[]={
     {"mute",0x09,true,0,2,1,false},
     {"float_recording",0x0c,true,3,3,1,true},
     {"auto_record",0x2e,true,2,7,1,false},
+    {"auto_record_2s",0x3e,true,25,4,1,false},
+    {"auto_record_rx",0x3e,true,25,5,1,false},
     {"low_power_record",0x2b,true,5,4,1,false},
     {"loop_record",0x2a,true,5,3,1,true},
     {"noise_button",0x0f,true,0,7,1,false},

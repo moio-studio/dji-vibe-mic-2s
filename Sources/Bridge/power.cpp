@@ -16,10 +16,16 @@ using WallClock = std::chrono::system_clock;
 
 enum class Edge { Idle, Record, Noise, Reject };
 
+int setting(const TX& t, const char* key) {
+    auto it = t.settings.find(key);
+    return it == t.settings.end() ? 0 : it->second;
+}
+
 bool safe(const TX& t) {
-    return t.settings.at("record_button") && t.settings.at("noise_button") &&
-           !t.settings.at("auto_record") && !t.settings.at("low_power_record") &&
-           !t.settings.at("loop_record") && t.noise!="unknown";
+    return setting(t, "record_button") && setting(t, "noise_button") &&
+           !setting(t, "auto_record") && !setting(t, "low_power_record") &&
+           !setting(t, "loop_record") && !setting(t, "auto_record_2s") &&
+           !setting(t, "auto_record_rx") && t.noise!="unknown";
 }
 
 int eligibility(const TX& t) {

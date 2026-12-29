@@ -21,6 +21,7 @@ struct Receiver {
     libusb_device* selected=nullptr;
     libusb_device_handle* h=nullptr;
     bool claimed=false, active=false;
+    uint8_t inEndpoint=0, outEndpoint=0;
     void require(bool ok,const char* msg) { if(!ok)throw std::runtime_error(msg); }
     Receiver() = default;
     Receiver(const Receiver&) = delete;
@@ -49,6 +50,7 @@ struct Receiver {
         libusb_config_descriptor* cfg=nullptr;
         require(!libusb_get_active_config_descriptor(selected,&cfg),"USB descriptor missing");
         int in=0,out=0;
+        inEndpoint=0; outEndpoint=0;
         for(int i=0;i<cfg->bNumInterfaces;++i)for(int a=0;a<cfg->interface[i].num_altsetting;++a){
             const auto& d=cfg->interface[i].altsetting[a];
             if(d.bInterfaceNumber!=4||d.bAlternateSetting!=1||d.bInterfaceClass!=255||
@@ -56,8 +58,8 @@ struct Receiver {
             for(int e=0;e<d.bNumEndpoints;++e){
                 auto& ep=d.endpoint[e];
                 if((ep.bmAttributes&3)!=2) continue;
-                in+=ep.bEndpointAddress==0x81;
-                out+=ep.bEndpointAddress==1;
+                if((ep.bEndpointAddress&0x80)!=0) { ++in; inEndpoint=ep.bEndpointAddress; }
+                else { ++out; outEndpoint=ep.bEndpointAddress; }
             }
         }
         libusb_free_config_descriptor(cfg);
@@ -79,12 +81,12 @@ struct Receiver {
     }
     void send(std::array<uint8_t,22> packet,unsigned timeout) {
         int sent=0;
-        auto rc=libusb_bulk_transfer(h,1,packet.data(),int(packet.size()),&sent,timeout);
+        auto rc=libusb_bulk_transfer(h,outEndpoint,packet.data(),int(packet.size()),&sent,timeout);
         require(rc==0&&sent==int(packet.size()),"USB write failed");
     }
     void read(dji::IdentityParser& parser,unsigned timeout){
         uint8_t b[4096]; int got=0;
-        auto rc=libusb_bulk_transfer(h,0x81,b,sizeof b,&got,timeout);
+        auto rc=libusb_bulk_transfer(h,inEndpoint,b,sizeof b,&got,timeout);
         require(!rc||rc==LIBUSB_ERROR_TIMEOUT,"USB read failed");
         if(got>0)parser.append(b,got);
     }
