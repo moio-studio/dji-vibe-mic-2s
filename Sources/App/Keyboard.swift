@@ -278,12 +278,14 @@ struct Focus {
       mic2sLog.notice("Focus check expired or input changed (elapsed=\(uptimeMS() - started, privacy: .public)ms)")
       return (nil, .concurrentInput)
     }
-    // Non-Return modifier chords (e.g. Cmd+Z) should still work in apps whose
+    // Allow ordinary shortcuts (including Return and Cmd+Z) in apps whose
     // Accessibility tree is slow or omits kAXFocusedUIElementAttribute (Electron,
-    // Chrome, Finder, canvas views), as long as the frontmost app stayed stable.
-    if requireElement || forReturn {
+    // Chromium, Orca, canvas views), as long as the frontmost app, window, and
+    // input stamp stay stable. Residual-command Return still requires a verified
+    // non-secure text element.
+    if requireElement || special {
       guard trustworthy, let window, let element else {
-        mic2sLog.notice("No stable input focus (return=\(forReturn, privacy: .public), trust=\(trustworthy, privacy: .public), win=\(window != nil, privacy: .public), el=\(element != nil, privacy: .public))")
+        mic2sLog.notice("No stable input focus (return=\(forReturn, privacy: .public), special=\(special, privacy: .public), trust=\(trustworthy, privacy: .public), win=\(window != nil, privacy: .public), el=\(element != nil, privacy: .public))")
         return (nil, .noFocus)
       }
       if special {
@@ -301,7 +303,6 @@ struct Focus {
         }
         mic2sLog.notice("Text input: isolated Return")
       }
-      return (Focus(pid: app.processIdentifier, window: window, element: element, inputStamp: stamp), .none)
     }
     return (Focus(pid: app.processIdentifier, window: window, element: element, inputStamp: stamp), .none)
 
@@ -359,10 +360,10 @@ struct Focus {
     let isFn = shortcut.isFn
     guard !globalFn || isFn,
       let end = Self.current(
-        forFn: globalFn, forReturn: isReturn, requireElement: isReturn),
+        forFn: globalFn, forReturn: isReturn, requireElement: false),
       pid == end.pid, inputStamp == end.inputStamp,
-      (!isReturn || (window == end.window && element == end.element)),
-      (window == nil || end.window == nil || window == end.window)
+      (window == nil || end.window == nil || window == end.window),
+      (element == nil || end.element == nil || element == end.element)
     else { return false }
     let isolate =
       globalFn && isFn

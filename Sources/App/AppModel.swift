@@ -231,7 +231,7 @@ final class AppModel: ObservableObject {
     guard active, !inMenu, bindings.enabled(action), time >= nextSend else { return (nil, .noFocus) }
     let key = bindings[action]
     let isReturn = key == Shortcut(36)
-    return Focus.locate(since: time, forFn: key.isFn, forReturn: isReturn, requireElement: isReturn)
+    return Focus.locate(since: time, forFn: key.isFn, forReturn: isReturn, requireElement: false)
   }
 
   private func post(_ action: TapAction, to focus: Focus?, blockReason: FocusBlockReason = .noFocus) {

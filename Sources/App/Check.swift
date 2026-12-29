@@ -50,6 +50,10 @@ extension MenuApp {
     precondition(
       events.allSatisfy { $0.flags.isEmpty && $0.getIntegerValueField(.keyboardEventKeycode) == 36 }
     )
+    let cmdZEvents = Focus.events(for: .standard(.undo))
+    precondition(cmdZEvents.count == 4)
+    precondition(cmdZEvents.map(\.type) == [.flagsChanged, .keyDown, .keyUp, .flagsChanged])
+    precondition(cmdZEvents[1].flags.contains(.maskCommand) && cmdZEvents[1].getIntegerValueField(.keyboardEventKeycode) == 6)
     if AppModel.legacyRunning {
       let blocked = AppModel()
       precondition(blocked.conflict && !blocked.running)
