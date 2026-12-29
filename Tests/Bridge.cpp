@@ -205,8 +205,12 @@ int main(){
     }
     fake=Fixture{}; fake.autoRecord2s=true;
     assert(connectMic()==Unsafe && !fake.writes);
+    assert(std::string(lastPowerDiagnostic()).find("auto_2s=1") != std::string::npos);
+    assert(std::string(lastPowerDiagnostic()).find("v25=10") != std::string::npos);
     fake=Fixture{}; fake.autoRecordRx=true;
     assert(connectMic()==Unsafe && !fake.writes);
+    assert(std::string(lastPowerDiagnostic()).find("auto_rx=1") != std::string::npos);
+    assert(std::string(lastPowerDiagnostic()).find("v25=20") != std::string::npos);
     fake=Fixture{};
     assert(connectMic()==Ready && nextPower()==Waiting);
     fake.autoRecord2s=true;

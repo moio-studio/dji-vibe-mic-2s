@@ -26,8 +26,14 @@ final class PowerLoop {
   nonisolated private func run(_ ticket: UInt64, _ bindings: Bindings) {
     func valid() -> Bool { DispatchQueue.main.sync { generation == ticket } }
     func report(_ state: Int32) {
+      let detail = state == Unsafe ? lastPowerDiagnostic().map { String(cString: $0) } : nil
       DispatchQueue.main.sync {
-        if generation == ticket { model?.updatePower(state) }
+        if generation == ticket {
+          if let detail, !detail.isEmpty {
+            mic2sLog.notice("Unsafe TX flags: \(detail, privacy: .public)")
+          }
+          model?.updatePower(state)
+        }
       }
     }
 

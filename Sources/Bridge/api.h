@@ -14,6 +14,7 @@ int connectMic(void);
 int nextPower(void);
 int restoreMic(void);
 void disconnectMic(void);
+const char* lastPowerDiagnostic(void);
 
 #ifdef __cplusplus
 }

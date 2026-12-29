@@ -1,6 +1,7 @@
 #include "api.h"
 #include "usb.hpp"
 #include <cstdlib>
+#include <cstdio>
 
 namespace {
 using namespace std::chrono_literals;
@@ -28,9 +29,34 @@ bool safe(const TX& t) {
            !setting(t, "auto_record_rx") && t.noise!="unknown";
 }
 
+std::string diagnostic;
+
+void recordDiagnostic(const TX& t, const uint8_t* raw = nullptr, size_t rawLen = 0) {
+    char buf[256];
+    int n = snprintf(
+        buf, sizeof(buf),
+        "slot=%u rec=%d noise=%s rem=%d rec_btn=%d nc_btn=%d auto=%d auto_2s=%d auto_rx=%d low_pwr=%d loop=%d",
+        t.index, int(t.recording), t.noise.c_str(), t.remaining,
+        setting(t, "record_button"), setting(t, "noise_button"),
+        setting(t, "auto_record"), setting(t, "auto_record_2s"),
+        setting(t, "auto_record_rx"), setting(t, "low_power_record"),
+        setting(t, "loop_record"));
+    if (raw && rawLen >= 6 && n > 0 && size_t(n) < sizeof(buf)) {
+        snprintf(
+            buf + n, sizeof(buf) - size_t(n),
+            " len=%zu v0..5=%02x,%02x,%02x,%02x,%02x,%02x v25=%02x",
+            rawLen, raw[0], raw[1], raw[2], raw[3], raw[4], raw[5],
+            rawLen > 25 ? raw[25] : 0);
+    }
+    diagnostic = buf;
+}
+
 int eligibility(const TX& t) {
     if (t.recording) return Busy;
-    if (!safe(t)) return Unsafe;
+    if (!safe(t)) {
+        recordDiagnostic(t);
+        return Unsafe;
+    }
     return t.remaining>0 ? Ready : NoSpace;
 }
 
@@ -64,6 +90,7 @@ struct Session {
     dji::TelemetryParser data;
     std::string rx;
     TX base;
+    std::vector<uint8_t> lastTxRaw;
     Edge pending=Edge::Idle;
     uint16_t seq=arc4random_uniform(65536);
     bool ack=false;
@@ -91,6 +118,21 @@ struct Session {
         }
         auto prevSlot=slot();
         auto before=revision(), rxBefore=data.rxRevision;
+        if (n>=16 && f[4]==0x5a && f[5]==2 && !(f[8]&128) && f[9]==0x5b && f[10]==3 && f[11]==3) {
+            const uint8_t* p=f+11;
+            size_t size=n-13;
+            if (size==size_t(p[1]|(p[2]<<8))+3) {
+                for (size_t at=3; at<size;) {
+                    if (size-at<6 || p[at+5]>size-at-6) break;
+                    unsigned type=p[at], len=p[at+5];
+                    uint32_t idx=p[at+1]|uint32_t(p[at+2])<<8|uint32_t(p[at+3])<<16|uint32_t(p[at+4])<<24;
+                    if (type==2 && dji::txChannel(idx) && len>=26) {
+                        lastTxRaw.assign(p+at+6, p+at+6+len);
+                    }
+                    at+=6+len;
+                }
+            }
+        }
         data.frame(f,n);
         if (data.rxRevision!=rxBefore) lastRX=Clock::now();
         if (data.state.connectedMask>0 && !slot()) throw DeviceMismatch{};
@@ -123,10 +165,16 @@ struct Session {
         if (!identified() || revision()<2) return Interrupted;
         rx=parser.identity.serial;
         base=current();
-        if (eligibility(base)!=Ready) return eligibility(base);
+        if (int s=eligibility(base); s!=Ready) {
+            if (s==Unsafe) recordDiagnostic(base, lastTxRaw.data(), lastTxRaw.size());
+            return s;
+        }
         auto before=revision();
         while (revision()==before) read();
-        if (eligibility(current())!=Ready) return eligibility(current());
+        if (int s=eligibility(current()); s!=Ready) {
+            if (s==Unsafe) recordDiagnostic(current(), lastTxRaw.data(), lastTxRaw.size());
+            return s;
+        }
         if (edge(base,current())!=Edge::Idle) return Interrupted;
         link.verifyUnique();
         return Ready;
@@ -137,7 +185,10 @@ struct Session {
         read();
         if (revision()==before) return Waiting;
         const auto& t=current();
-        if (!safe(t)) return Unsafe;
+        if (!safe(t)) {
+            recordDiagnostic(t, lastTxRaw.data(), lastTxRaw.size());
+            return Unsafe;
+        }
         auto e=edge(base,t);
         if (e==Edge::Reject) return Interrupted;
         if (e==Edge::Idle) return t.remaining>0 ? Waiting : NoSpace;
@@ -205,3 +256,4 @@ extern "C" int restoreMic() {
     return run([]{ return active ? active->restore() : Interrupted; },HardwareError);
 }
 extern "C" void disconnectMic() { active.reset(); }
+extern "C" const char* lastPowerDiagnostic() { return diagnostic.c_str(); }
