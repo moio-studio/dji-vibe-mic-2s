@@ -1,23 +1,107 @@
-# 验证方法
+# Testing & Hardware Verification Guide
 
-## 离线
+> [!NOTE]
+> Real DJI Mic Mini 2S hardware verification is currently in progress. Offline unit, bridge, and render checks run in software without a device. Community test reports via [GitHub Issues](https://github.com/moio-studio/dji-vibe-mic-2s/issues) are welcome—please omit serial numbers and other private identifiers from logs.
 
-执行 `./test.sh`。模拟器替代所有 USB 读写，用受控时间测试四个发射器槽位、已有录音、配置保护、状态确认、重试、身份变化和断连。Swift 测试覆盖去重、快捷键和偏好设置。
+## 1. Offline Verification (No Hardware Required)
 
-执行 `./build.sh` 后运行 `".build/Vibe Mic 3.app/Contents/MacOS/VibeMic3" --self-test`。测试只在内存中构造按键事件，检查焦点、修饰键、动作分派、超时和预览隔离。不会向系统投递按键。追加 `--render` 会验证 Metal 渲染、模型旋转和按键位置，并在当前目录生成 `preview-zh.png` 和 `preview-en.png`。测试使用独立的偏好设置，检查语言保存、状态刷新、恢复快捷键与预览隔离。
+Run the C++ bridge simulator and Swift core tests:
 
-## 窗口操作
+```sh
+./test.sh
+```
 
-1. 用 `--preview` 启动，切换中文和英文，确认窗口、菜单栏、开关与录入提示同步切换。将回车改为空格，关闭双击，再次切换语言，确认映射和开关保留。
-2. 拖动模型查看背夹和侧键，点击「视角复位」。单击模型下方配对键，再双击上方电源键，检查对应行高亮。点复位箭头恢复默认映射，再点「按键演示」，观察三个动作依次高亮，撤销闪两次。开启「减弱动态效果」时只亮一次。
-3. 点状态或信息按钮查看设备说明，预览时不应出现系统授权请求。退出预览，正常启动保持暂停。切换语言后正常重开，确认记住手动选择的语言。
+This verifies:
+- USB discovery for both `0x2ca3:0x4015` (2-channel) and `0x2ca3:0x4115` (4-channel / quadraphonic mode)
+- Mixed-PID dual-receiver rejection (`0x4015` + `0x4115` connected at the same time)
+- Unsupported PID filtering (`0x9999` ignored)
+- All four transmitter slots, recording/noise baseline protection, retries, identity checks, and disconnects
+- `Bindings` defaults, toggles, conflict checks, persistence, and corrupt preference recovery
+- `Pulse` Consumer Page 12 (`0xe9`/`0xea`) single-tap detection and debouncing
 
-## 真机验收
+Build the app bundle and run the in-memory self-test:
 
-在可中断的测试设备上操作。请先确认没有正在使用的录音，存储有余量，不在重要对话中测试。记录系统、固件和应用版本即可，不要在问题报告中附上序列号、输入内容或未脱敏的设备日志。
+```sh
+./build.sh
+".build/Vibe Mic 2S.app/Contents/MacOS/VibeMic2S" --self-test
+```
 
-1. 在原版运行时启动新版，应保持暂停并提示冲突。退出旧版后，新版应仍然等待手动启动。
-2. 先关闭两个电源键映射，开始监听后重新插拔接收器。确认不会因插拔自动触发。在空白文稿中用配对键单击四次，间隔两秒，观察听写是否每次开始或停止。
-3. 按 README 核对发射器设置。开启两个电源键映射，等状态栏确认已连接。单击电源键，应停录并仅换行一次。检查红灯熄灭。两秒后双击电源键，应只撤销一次并恢复原降噪状态。若红灯持续亮，请暂停监听并在设备上手动停录。
-4. 将单击改为方向键，验证动作已改变。重复录入另一行的快捷键应被拒绝。重启后检查映射与开关，点击「快捷键」旁的复位箭头并核对默认值。
-5. 电源键操作等待确认期间切换窗口，确认新窗口没有收到按键。暂停监听后确认不会继续发送快捷键。测试结束后可退出应用并恢复原设备设置。
+This checks:
+- Focus, modifier isolation, text role checks, secure field guards, Return safety, and Fn timing
+- `Receiver` USB VID/PID support (`0x2ca3:0x4015`, `0x2ca3:0x4115`) and `IOHIDManagerSetDeviceMatchingMultiple` dictionary generation
+- Conflict detection metadata (`local.dji-vibe-mic`, `io.github.dji-vibe-mic.mic3`, `io.github.dji-vibe-mic.mic3.power`, `Vibe Mic 3`, `Mic3 Power`)
+- Independent operation when power-button gestures are disabled (`anyPower == false`, `needsHID == true`)
+- 3-language localization (`en`, `ja`, `zh-Hans`), preference fallback, live switching, and preview isolation
+
+To render the offline preview window in all three languages (also verifies Metal shaders):
+
+```sh
+".build/Vibe Mic 2S.app/Contents/MacOS/VibeMic2S" --self-test --render
+```
+
+This writes `preview-en.png`, `preview-ja.png`, and `preview-zh.png` in the current directory. Remove those temporary PNGs when done if you want a clean working tree.
+
+To open the interactive offline preview without touching permissions, USB, or keyboard output:
+
+```sh
+".build/Vibe Mic 2S.app/Contents/MacOS/VibeMic2S" --preview
+```
+
+## 2. DJI Mic Mini 2S Hardware Verification
+
+### A. USB Receiver Enumeration (`0x2ca3:0x4015` / `0x2ca3:0x4115`)
+
+Connect a single DJI Mic Mini 2S receiver over USB and check its Vendor ID and Product ID:
+
+```sh
+ioreg -p IOUSB -l -w 0 | grep -A 20 -i "DJI\|2ca3\|11427"
+```
+
+Record:
+- `idVendor` (expected: `11427` / `0x2ca3`)
+- `idProduct` (expected: `16405` / `0x4015` in 2-ch mode, or `16661` / `0x4115` in 4-ch / quadraphonic mode)
+- `locationID` (non-zero)
+- Audio channel mode selected on the receiver when each PID appears
+
+### B. Link-Button HID Check (Core Gesture)
+
+1. Launch `".build/Vibe Mic 2S.app"`.
+2. Turn **off** both power-button toggles (`Tap Power` and `Double-tap Power`) so the app operates in pure USB HID mode.
+3. Grant **Input Monitoring** and **Accessibility** permissions when prompted.
+4. Click **Start listening**.
+5. Verify the status shows **Connected and listening** (and Power button shows **Off**).
+6. Single-tap the transmitter **Link** button in a text field or dictation app:
+   - Confirm it emits a single `Fn` press cleanly on release.
+   - Verify no duplicate events or stuck modifier keys occur.
+7. Double-tap the **Link** button and confirm Vibe Mic 2S does **not** intercept or map it (it is reserved by hardware for switching Bluetooth/Receiver wireless mode).
+
+### C. Power-Button Gesture & Telemetry Check (Optional)
+
+> [!WARNING]
+> Power-button gestures rely on DUML telemetry parsers inherited from `SanMurakami/mic3-bridge` for DJI Mic 3. Behavior on DJI Mic Mini 2S has **not yet been confirmed on real hardware**.
+
+Before enabling power-button gestures, stop any recording you want to keep.
+
+1. Keep the Link toggle **on** and enable `Tap Power` / `Double-tap Power`.
+2. Watch the **Power button** status inside **Device and access**:
+   - Note whether it connects (`Connected`), stays at `Waiting for transmitter`, or reports `Unrecognized` / `Unsafe settings`.
+   - Confirm that even if telemetry does not match 2S, the **Link** button single-tap (`Fn`) keeps working independently.
+3. If the receiver connects cleanly:
+   - Single-tap Power and verify whether recording starts/stops cleanly and posts `Return` (in a verified text input field only).
+   - Double-tap Power and verify whether noise cancellation toggles/restores cleanly and posts `⌘Z`.
+   - If any restore fails, pause immediately and verify the transmitter's recording LED and noise-cancellation state manually.
+
+### D. Safety Checks
+
+- **Single-receiver rule:** Connect two receivers simultaneously (including one `0x4015` and one `0x4115`) and verify the app reports **Connect one receiver** and refuses to seize either device.
+- **Upstream conflict safety:** Launch `dji-vibe-mic`, `Vibe Mic 3`, or `Mic3 Power` while Vibe Mic 2S is open and confirm Vibe Mic 2S pauses automatically and shows the conflict warning.
+- **Sleep/wake and unplug:** Unplug the receiver or sleep/wake the Mac and verify Vibe Mic 2S reconnects cleanly without stuck keys.
+
+## 3. What to Include in a Hardware Report
+
+When opening an issue at [moio-studio/dji-vibe-mic-2s/issues](https://github.com/moio-studio/dji-vibe-mic-2s/issues), please share:
+- macOS version and Mac architecture
+- Receiver firmware version (optional) and observed USB PID (`0x4015` or `0x4115`) and channel mode
+- Link-button HID single-tap (`Fn`) result
+- Power-button telemetry status (`Connected`, `Waiting for transmitter`, or error text)
+- Any `Mic2SButton` console log excerpts (with serial numbers redacted)

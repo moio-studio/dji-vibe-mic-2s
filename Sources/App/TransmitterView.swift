@@ -153,8 +153,8 @@ struct TransmitterView: View {
       .simultaneousGesture(tap, isEnabled: !unavailable)
       .accessibilityElement()
       .accessibilityAddTraits(.isImage)
-      .accessibilityLabel(language.text("DJI Mic 3 发射器", "DJI Mic 3 transmitter"))
-      .accessibilityValue(language.text("旋转", "Rotation") + " \(Int(pose.yaw * 180 / .pi))°")
+      .accessibilityLabel(language.text("DJI Mic Mini 2S 发射器", "DJI Mic Mini 2S transmitter", ja: "DJI Mic Mini 2S 送信機"))
+      .accessibilityValue(language.text("旋转", "Rotation", ja: "回転") + " \(Int(pose.yaw * 180 / .pi))°")
       .accessibilityAdjustableAction { direction in
         guard !unavailable else { return }
         feedback.interruptRotation()
@@ -178,7 +178,7 @@ struct TransmitterView: View {
             Image(systemName: home ? "rotate.3d" : "arrow.counterclockwise")
               .font(.system(size: 15))
             Text(
-              home ? language.text("拖动旋转", "Drag to rotate") : language.text("视角复位", "Reset view")
+              home ? language.text("拖动旋转", "Drag to rotate", ja: "ドラッグで回転") : language.text("视角复位", "Reset view", ja: "視点をリセット")
             )
             .font(.system(size: 12, weight: .medium))
           }
@@ -190,8 +190,8 @@ struct TransmitterView: View {
         .buttonStyle(.plain)
         .help(
           home
-            ? language.text("点击查看背面", "Click to view the back")
-            : language.text("恢复初始视角", "Restore original view")
+            ? language.text("点击查看背面", "Click to view the back", ja: "クリックで背面を表示")
+            : language.text("恢复初始视角", "Restore original view", ja: "初期視点に戻す")
         )
         .accessibilityIdentifier("transmitter.rotate")
         .position(x: 156, y: 409)

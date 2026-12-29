@@ -93,20 +93,21 @@ struct ShortcutRecorder: NSViewRepresentable {
             if monitor != nil {
                 title =
                     switch issue {
-                    case .fnOnly: language.text("单独按 Fn", "Use Fn alone")
-                    case .missingModifier: language.text("请加修饰键", "Add a modifier")
-                    case .conflict: language.text("快捷键已占用", "Already in use")
-                    case nil: language.text("按下快捷键…", "Press keys…")
+                    case .fnOnly: language.text("单独按 Fn", "Use Fn alone", ja: "Fn キーのみ")
+                    case .missingModifier: language.text("请加修饰键", "Add a modifier", ja: "修飾キーを追加")
+                    case .conflict: language.text("快捷键已占用", "Already in use", ja: "使用中です")
+                    case nil: language.text("按下快捷键…", "Press keys…", ja: "キーを入力…")
                     }
                 setAccessibilityLabel(title)
-                toolTip = language.text("按 Esc 取消录制", "Press Esc to cancel.")
+                toolTip = language.text("按 Esc 取消录制", "Press Esc to cancel.", ja: "Esc でキャンセル")
             } else {
                 title = config.shortcut.keycaps(in: language).joined()
                 let spoken = config.shortcut.spoken(in: language)
-                setAccessibilityLabel(language.text("修改快捷键，当前为\(spoken)", "Change shortcut, currently \(spoken)"))
+                setAccessibilityLabel(language.text("修改快捷键，当前为\(spoken)", "Change shortcut, currently \(spoken)", ja: "ショートカットを変更（現在: \(spoken)）"))
                 toolTip = language.text(
                     "点按后输入快捷键，也可单独按 Fn 等修饰键",
-                    "Click to record a shortcut or a single modifier such as Fn.")
+                    "Click to record a shortcut or a single modifier such as Fn.",
+                    ja: "クリックしてショートカット、または Fn などの単独修飾キーを記録します。")
             }
             setAccessibilityHelp(toolTip)
             needsDisplay = true

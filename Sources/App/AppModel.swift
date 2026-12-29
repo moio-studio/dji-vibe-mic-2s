@@ -35,9 +35,7 @@ final class AppModel: ObservableObject {
   private lazy var hid = Receiver(
     status: { [weak self] in self?.receiverState = $0 },
     tap: { [weak self] in self?.pair() })
-  static let previousIDs: Set<String> = [
-    "local.dji-vibe-mic", "local.dji-vibe-mic.power", "local.dji-vibe-mic.preview",
-  ]
+  static let previousIDs: Set<String> = Instance.conflictingIDs
 
   init(preview: Bool = false, defaults: UserDefaults? = nil) {
     self.preview = preview
@@ -66,11 +64,7 @@ final class AppModel: ObservableObject {
     running && !preview && !shuttingDown && !sleeping && !conflict && !recording && permitted
   }
 
-  static var legacyRunning: Bool {
-    previousIDs.contains { id in
-      NSRunningApplication.runningApplications(withBundleIdentifier: id).contains { !$0.isTerminated }
-    }
-  }
+  static var legacyRunning: Bool { Instance.conflictingRunning }
 
   func refresh() {
     guard !preview, !shuttingDown else { return }

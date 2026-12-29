@@ -4,28 +4,49 @@ import RemoteCore
 extension MenuApp {
   static func checkLanguage() {
     precondition(AppLanguage.preferred(["zh-Hans-CN", "en"]) == .chinese)
-    precondition(AppLanguage.preferred(["ja-JP", "zh-HK"]) == .chinese)
+    precondition(AppLanguage.preferred(["ja-JP", "zh-HK"]) == .japanese)
     precondition(AppLanguage.preferred(["en-GB", "zh-Hans"]) == .english)
-    precondition(AppLanguage.preferred(["ja-JP"]) == .english)
+    precondition(AppLanguage.preferred(["ja-JP"]) == .japanese)
+    precondition(AppLanguage.preferred(["fr-FR", "zh-HK"]) == .chinese)
+    precondition(AppLanguage.preferred(["fr-FR"]) == .english)
     precondition(AppLanguage.preferred([]) == .english)
+    precondition(AppLanguage.allCases == [.english, .japanese, .chinese])
 
     func hasHan(_ text: String) -> Bool {
       text.range(of: #"\p{Han}"#, options: .regularExpression) != nil
     }
-    func checkPair(_ zh: String, _ en: String) {
-      precondition(hasHan(zh) && !hasHan(en) && !en.isEmpty)
+    func hasJapanese(_ text: String) -> Bool {
+      text.range(of: #"\p{Hiragana}|\p{Katakana}|\p{Han}"#, options: .regularExpression) != nil
+    }
+    func checkTriple(_ zh: String, _ en: String, _ ja: String) {
+      precondition(hasHan(zh) && !hasHan(en) && !en.isEmpty && hasJapanese(ja) && !ja.isEmpty)
     }
     for code: UInt16 in [49, 54, 55, 71, 114] {
       let shortcut = Shortcut(code)
-      checkPair(shortcut.keycaps(in: .chinese).joined(), shortcut.keycaps(in: .english).joined())
-      checkPair(shortcut.spoken(in: .chinese), shortcut.spoken(in: .english))
+      checkTriple(
+        shortcut.keycaps(in: .chinese).joined(),
+        shortcut.keycaps(in: .english).joined(),
+        shortcut.keycaps(in: .japanese).joined())
+      checkTriple(
+        shortcut.spoken(in: .chinese),
+        shortcut.spoken(in: .english),
+        shortcut.spoken(in: .japanese))
     }
     for code: UInt16 in [36, 48, 51, 76, 117, 123, 124, 125, 126] {
       let shortcut = Shortcut(code)
-      checkPair(shortcut.spoken(in: .chinese), shortcut.spoken(in: .english))
+      checkTriple(
+        shortcut.spoken(in: .chinese),
+        shortcut.spoken(in: .english),
+        shortcut.spoken(in: .japanese))
+    }
+    for action in TapAction.allCases {
+      checkTriple(action.title(.chinese), action.title(.english), action.title(.japanese))
+    }
+    for status in DeviceStatus.allCases {
+      checkTriple(status.text(in: .chinese), status.text(in: .english), status.text(in: .japanese))
     }
 
-    let suite = "VibeMic3.LanguageCheck.\(UUID().uuidString)"
+    let suite = "VibeMic2S.LanguageCheck.\(UUID().uuidString)"
     let defaults = UserDefaults(suiteName: suite)!
     defer { defaults.removePersistentDomain(forName: suite) }
 
@@ -64,10 +85,13 @@ extension MenuApp {
         preview.setLanguage(.english)
         checkIsolation()
         let english = [preview.receiver, preview.power, preview.lastEvent]
-        for (zh, en) in zip(chinese, english) { checkPair(zh, en) }
+        preview.setLanguage(.japanese)
+        checkIsolation()
+        let japanese = [preview.receiver, preview.power, preview.lastEvent]
+        for i in 0..<chinese.count { checkTriple(chinese[i], english[i], japanese[i]) }
         precondition(preview.powerConnected == (code == Ready) && !preview.receiverConnected)
         if code == Ready {
-          precondition(preview.lastEvent.contains(space.keycaps(in: .english).joined()))
+          precondition(preview.lastEvent.contains(space.keycaps(in: .japanese).joined()))
         }
         preview.setLanguage(.chinese)
         checkIsolation()
@@ -85,6 +109,6 @@ extension MenuApp {
     precondition(!reopened.running && reopened.language == saved && reopened.bindings == Bindings())
     precondition(defaults.string(forKey: AppLanguage.defaultsKey) == saved.rawValue)
     precondition(Bindings.load(from: defaults) == Bindings())
-    print("PASS language preference, preview isolation, live status, shortcut labels and reset")
+    print("PASS 3-language preference (en/ja/zh-Hans), preview isolation, live status, shortcut labels and reset")
   }
 }

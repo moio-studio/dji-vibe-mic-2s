@@ -55,6 +55,27 @@ extension MenuApp {
       precondition(blocked.conflict && !blocked.running)
       print("PASS existing listener detected. No USB or permissions acquired")
     }
+    precondition(Receiver.vendor == 0x2ca3)
+    precondition(Receiver.productIDs == [0x4015, 0x4115])
+    precondition(Receiver.isSupportedProduct(0x4015))
+    precondition(Receiver.isSupportedProduct(0x4115))
+    precondition(!Receiver.isSupportedProduct(0x4014))
+    precondition(!Receiver.isSupportedProduct(0x9999))
+    let matchDicts = Receiver.matchingDictionaries(location: 0x123456)
+    precondition(matchDicts.count == 2)
+    precondition(matchDicts.map { $0[kIOHIDProductIDKey] as? Int } == [0x4015, 0x4115])
+    precondition(matchDicts.allSatisfy {
+      ($0[kIOHIDVendorIDKey] as? Int) == 0x2ca3
+        && ($0[kIOHIDLocationIDKey] as? UInt32) == 0x123456
+        && ($0[kIOHIDTransportKey] as? String) == "USB"
+        && ($0[kIOHIDPrimaryUsagePageKey] as? Int) == 12
+        && ($0[kIOHIDPrimaryUsageKey] as? Int) == 1
+    })
+    precondition(Instance.conflictingIDs.contains("local.dji-vibe-mic"))
+    precondition(Instance.conflictingIDs.contains("io.github.dji-vibe-mic.mic3"))
+    precondition(Instance.conflictingIDs.contains("io.github.dji-vibe-mic.mic3.power"))
+    precondition(Instance.conflictingNames.contains("Vibe Mic 3"))
+    precondition(Instance.conflictingNames.contains("Mic3 Power"))
     let model = AppModel(preview: true)
     model.toggle()
     model.requestAccess()
@@ -63,7 +84,9 @@ extension MenuApp {
     precondition(!model.assign(Shortcut(36), to: .dictate))
     precondition(model.assign(Shortcut(2, [.maskControl, .maskAlternate]), to: .dictate))
     model.setEnabled(false, for: .send)
-    precondition(!model.bindings.enabled(.send))
+    precondition(!model.bindings.enabled(.send) && model.anyPower && model.needsHID)
+    model.setEnabled(false, for: .undo)
+    precondition(!model.anyPower && model.needsHID)
     model.reset()
     precondition(model.bindings == Bindings())
     precondition(PowerDecision.action(2) == .send && PowerDecision.action(3) == .undo)
@@ -147,9 +170,14 @@ extension MenuApp {
       let rep = view.bitmapImageRepForCachingDisplay(in: rect)!
       view.cacheDisplay(in: rect, to: rep)
       let data = rep.representation(using: .png, properties: [:])!
-      let url = URL(fileURLWithPath: language == .chinese ? "preview-zh.png" : "preview-en.png")
+      let name = switch language {
+      case .english: "preview-en.png"
+      case .japanese: "preview-ja.png"
+      case .chinese: "preview-zh.png"
+      }
+      let url = URL(fileURLWithPath: name)
       try! data.write(to: url, options: .atomic)
     }
-    print("PASS native window size and both preview renders")
+    print("PASS native window size and all three preview renders")
   }
 }

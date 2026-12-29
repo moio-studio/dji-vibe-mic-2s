@@ -7,6 +7,15 @@
 
 struct DeviceMismatch {};
 
+inline constexpr uint16_t kDjiVendorId = 0x2ca3;
+inline constexpr uint16_t kMic2ChannelProductId = 0x4015;
+inline constexpr uint16_t kMic4ChannelProductId = 0x4115;
+
+inline bool isSupportedReceiver(uint16_t vendorId, uint16_t productId) {
+    return vendorId == kDjiVendorId &&
+           (productId == kMic2ChannelProductId || productId == kMic4ChannelProductId);
+}
+
 struct Receiver {
     libusb_context* context=nullptr;
     libusb_device* selected=nullptr;
@@ -27,7 +36,7 @@ struct Receiver {
         for(ssize_t i=0;i<count;++i){
             libusb_device_descriptor desc{};
             require(!libusb_get_device_descriptor(list[i],&desc),"Unreadable USB descriptor");
-            if(desc.idVendor!=0x2ca3||desc.idProduct!=0x4015)continue;
+            if(!isSupportedReceiver(desc.idVendor,desc.idProduct))continue;
             if(found||(selected&&selected!=list[i]))throw DeviceMismatch{};
             found=list[i];
         }

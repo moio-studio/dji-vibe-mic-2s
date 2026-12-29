@@ -62,7 +62,7 @@ struct SettingsView: View {
       TransmitterView(
         feedback: feedback, language: lang, connected: model.powerConnected)
       VStack(alignment: .leading, spacing: 4) {
-        Text(verbatim: "Vibe Mic 3").font(.system(size: 26, weight: .semibold))
+        Text(verbatim: "Vibe Mic 2S").font(.system(size: 26, weight: .semibold))
           .frame(height: 30)
         let status = model.summary
         Button {
@@ -79,7 +79,7 @@ struct SettingsView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("device.status")
-        .help(lang.text("查看设备和权限", "Show device and permissions"))
+        .help(lang.text("查看设备和权限", "Show device and permissions", ja: "デバイスと権限を表示"))
       }
       .frame(width: 260, alignment: .leading)
       .padding(.leading, 28).padding(.top, 51)
@@ -89,7 +89,7 @@ struct SettingsView: View {
 
   private var header: some View {
     HStack(spacing: 6) {
-      Text(lang.text("快捷键", "Shortcuts")).font(.system(size: 22, weight: .semibold))
+      Text(lang.text("快捷键", "Shortcuts", ja: "ショートカット")).font(.system(size: 22, weight: .semibold))
       Button {
         model.reset()
       } label: {
@@ -102,8 +102,8 @@ struct SettingsView: View {
       .buttonStyle(.plain)
       .disabled(model.recording)
       .accessibilityIdentifier("shortcuts.reset")
-      .accessibilityLabel(lang.text("恢复默认快捷键", "Reset shortcuts"))
-      .help(lang.text("恢复默认快捷键", "Reset shortcuts"))
+      .accessibilityLabel(lang.text("恢复默认快捷键", "Reset shortcuts", ja: "デフォルトに戻す"))
+      .help(lang.text("恢复默认快捷键", "Reset shortcuts", ja: "デフォルトに戻す"))
       Spacer(minLength: 12)
       LanguageSwitch(model: model)
     }
@@ -114,7 +114,7 @@ struct SettingsView: View {
     let key = model.bindings[action]
     let on = model.bindings.enabled(action)
     let lit = feedback.highlight == action
-    let hint = lang.text("仅演示按键", "Preview this press")
+    let hint = lang.text("仅演示按键", "Preview this press", ja: "押下動作のみプレビュー")
     return HStack(spacing: 0) {
       Button {
         feedback.play([action], reduced: reduced)
@@ -129,7 +129,7 @@ struct SettingsView: View {
             Text(title).font(.system(size: 15, weight: .medium))
               .foregroundStyle(lit ? Studio.blue : Studio.white)
               .frame(height: 21)
-            Text(on ? key.caption(lang) : lang.text("已关闭", "Off"))
+            Text(on ? key.caption(lang) : lang.text("已关闭", "Off", ja: "オフ"))
               .font(.system(size: 12))
               .foregroundStyle(lit ? Studio.blue : Studio.silver)
               .frame(height: 17)
@@ -162,7 +162,7 @@ struct SettingsView: View {
       .toggleStyle(KeySwitch())
       .frame(width: 52, alignment: .trailing)
       .disabled(model.recording)
-      .help((on ? lang.text("停用", "Disable ") : lang.text("启用", "Enable ")) + title)
+      .help((on ? lang.text("停用", "Disable ", ja: "無効にする: ") : lang.text("启用", "Enable ", ja: "有効にする: ")) + title)
       .accessibilityIdentifier("enabled." + action.rawValue)
     }
     .frame(height: 78)
@@ -185,8 +185,8 @@ struct SettingsView: View {
           Image(systemName: "info.circle").font(.system(size: 15))
           Text(
             model.anyPower
-              ? lang.text("内录前请暂停监听", "Pause before recording")
-              : lang.text("设备与权限", "Device and access")
+              ? lang.text("内录前请暂停监听", "Pause before recording", ja: "録音前に一時停止")
+              : lang.text("设备与权限", "Device and access", ja: "デバイスと権限")
           )
           .font(.system(size: 13))
           .lineLimit(1)
@@ -196,7 +196,7 @@ struct SettingsView: View {
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .help(lang.text("设备、权限与录音说明", "Device, permissions and recording"))
+      .help(lang.text("设备、权限与录音说明", "Device, permissions and recording", ja: "デバイス・権限・録音の説明"))
       .accessibilityIdentifier("device.details")
       .popover(isPresented: $showingDetails, arrowEdge: .top) {
         DeviceDetails(model: model)
@@ -220,12 +220,12 @@ struct SettingsView: View {
   private var actionTitle: String {
     if model.preview {
       return feedback.demonstrating
-        ? lang.text("停止演示", "Stop demo") : lang.text("按键演示", "Play demo")
+        ? lang.text("停止演示", "Stop demo", ja: "デモ停止") : lang.text("按键演示", "Play demo", ja: "デモ再生")
     }
-    if model.conflict { return lang.text("重新检查", "Check again") }
-    if model.running { return lang.text("暂停监听", "Pause") }
-    if !model.permitted { return lang.text("允许访问…", "Allow access…") }
-    return lang.text("开始监听", "Start listening")
+    if model.conflict { return lang.text("重新检查", "Check again", ja: "再確認") }
+    if model.running { return lang.text("暂停监听", "Pause", ja: "一時停止") }
+    if !model.permitted { return lang.text("允许访问…", "Allow access…", ja: "アクセスを許可…") }
+    return lang.text("开始监听", "Start listening", ja: "開始")
   }
 
   private func mainAction() {

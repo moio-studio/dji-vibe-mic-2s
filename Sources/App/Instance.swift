@@ -7,9 +7,38 @@ final class Instance {
     private var descriptor: Int32 = -1
     private let directory: URL
 
+    static let bundleID = "studio.moio.vibemic2s"
+    /// Pause safely if upstream DJI Mic listeners are running to avoid contending over USB/HID.
+    static let conflictingIDs: Set<String> = [
+        "local.dji-vibe-mic",
+        "local.dji-vibe-mic.power",
+        "local.dji-vibe-mic.preview",
+        "io.github.dji-vibe-mic.mic3",
+        "io.github.dji-vibe-mic.mic3.power",
+    ]
+    static let conflictingNames: Set<String> = [
+        "Vibe Mic 3",
+        "Mic3 Power",
+        "dji-vibe-mic",
+    ]
+
+    static var conflictingRunning: Bool {
+        if conflictingIDs.contains(where: { id in
+            NSRunningApplication.runningApplications(withBundleIdentifier: id).contains { !$0.isTerminated }
+        }) {
+            return true
+        }
+        return NSWorkspace.shared.runningApplications.contains { app in
+            !app.isTerminated
+                && app.bundleIdentifier != bundleID
+                && app.processIdentifier != getpid()
+                && conflictingNames.contains(app.localizedName ?? "")
+        }
+    }
+
     init(
         directory: URL = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("io.github.dji-vibe-mic.mic3")
+            .appendingPathComponent(Instance.bundleID)
     ) {
         self.directory = directory
     }
@@ -36,7 +65,7 @@ final class Instance {
     }
 
     func activateOwner() {
-        for id in ["io.github.dji-vibe-mic.mic3"] {
+        for id in [Self.bundleID] {
             if let owner = NSRunningApplication.runningApplications(withBundleIdentifier: id).first(where: {
                 $0.processIdentifier != getpid() && !$0.isTerminated
             }), let url = owner.bundleURL {

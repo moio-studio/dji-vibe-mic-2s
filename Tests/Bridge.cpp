@@ -6,7 +6,7 @@ struct TestClock {
     inline static time_point tick{};
     static time_point now() { return tick; }
 };
-#define MIC3_TEST_CLOCK TestClock
+#define MIC2S_TEST_CLOCK TestClock
 #include "../Sources/Bridge/power.cpp"
 #include <cassert>
 #include <cstring>
@@ -16,6 +16,7 @@ using Bytes=std::vector<uint8_t>;
 
 struct Fixture {
     unsigned receivers=1;
+    uint16_t productIds[2]{0x4015, 0x4015};
     uint8_t mask=1, txMarker='A', rxMarker='B';
     bool recording=false, noise=false, loop=false, reject=false, loseFirst=false;
     bool corrupt=false, invalidEndpoint=false;
@@ -71,8 +72,9 @@ ssize_t libusb_get_device_list(libusb_context*,libusb_device*** list){
 void libusb_free_device_list(libusb_device**,int){}
 libusb_device* libusb_ref_device(libusb_device* device){ return device; }
 void libusb_unref_device(libusb_device*){}
-int libusb_get_device_descriptor(libusb_device*,libusb_device_descriptor* d){
-    d->idVendor=0x2ca3; d->idProduct=0x4015;
+int libusb_get_device_descriptor(libusb_device* dev,libusb_device_descriptor* d){
+    d->idVendor=0x2ca3;
+    d->idProduct=dev==&second ? fake.productIds[1] : fake.productIds[0];
     return 0;
 }
 int libusb_get_active_config_descriptor(libusb_device*,libusb_config_descriptor** cfg){
@@ -156,6 +158,13 @@ int main(){
     assert(connectMic()==Interrupted);
     fake.receivers=2;
     assert(connectMic()==WrongDevice);
+    fake=Fixture{}; fake.receivers=2; fake.productIds[0]=0x4015; fake.productIds[1]=0x4115;
+    assert(connectMic()==WrongDevice);
+    fake=Fixture{}; fake.receivers=1; fake.productIds[0]=0x9999;
+    assert(connectMic()==Interrupted);
+    fake=Fixture{}; fake.receivers=2; fake.productIds[0]=0x9999; fake.productIds[1]=0x4115;
+    assert(connectMic()==Ready);
+    disconnectMic();
     fake=Fixture{}; fake.mask=5;
     assert(connectMic()==WrongDevice);
     fake=Fixture{}; fake.invalidEndpoint=true;
@@ -168,8 +177,8 @@ int main(){
     fake.recording=false; fake.loop=true;
     assert(connectMic()==Unsafe && !fake.writes);
 
-    for (uint8_t wire:{1,2,4,8}) {
-        fake=Fixture{}; fake.mask=wire; fake.noise=wire==4;
+    for (uint16_t pid:{0x4015, 0x4115}) for (uint8_t wire:{1,2,4,8}) {
+        fake=Fixture{}; fake.productIds[0]=pid; fake.mask=wire; fake.noise=wire==4;
         assert(connectMic()==Ready && nextPower()==Waiting);
         fake.loseFirst=wire==8;
         fake.recording=true;
@@ -225,5 +234,5 @@ int main(){
     fake.recording=true; fake.reject=true;
     assert(nextPower()==ReturnKey && restoreMic()==HardwareError);
     assert(fake.writes==1 && fake.recording && !fake.alt);
-    puts("PASS offline USB discovery, all four TX slots, native behavior, retry and safety checks");
+    puts("PASS offline USB discovery (0x4015 & 0x4115), mixed-PID rejection, all four TX slots, native behavior, retry and safety checks");
 }

@@ -4,7 +4,7 @@ import RemoteCore
 /// The bridge has one owner. Each session gets a new generation and a frozen
 /// binding set. Queued input cannot cross an edit, sleep or device reset.
 final class PowerLoop {
-  private let queue = DispatchQueue(label: "mic3.receiver.power", qos: .userInitiated)
+  private let queue = DispatchQueue(label: "studio.moio.vibemic2s.power", qos: .userInitiated)
   private var generation: UInt64 = 0
   private weak var model: AppModel?
 

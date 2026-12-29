@@ -19,16 +19,16 @@ swiftc -target "$target" -O -whole-module-optimization -parse-as-library -module
     Sources/Core/*.swift -o .build/libRemoteCore.a
 if [[ "${1:-}" == --core-only ]]; then exit 0; fi
 
-app=".build/Vibe Mic 3.app"
+app=".build/Vibe Mic 2S.app"
 out="$app/Contents"
-exe="$out/MacOS/VibeMic3"
+exe="$out/MacOS/VibeMic2S"
 library=libusb-1.0.0.dylib
 embedded="$out/Frameworks/$library"
 install_name="@executable_path/../Frameworks/$library"
 mkdir -p "$out/MacOS" "$out/Resources/Licenses" "$out/Frameworks"
 cp -X Resources/Info.plist "$out/"
 cp -X Resources/{AppIcon.icns,Transmitter.metal,Transmitter.png,Inlay.png} "$out/Resources/"
-for region in en zh-Hans; do
+for region in en ja zh-Hans; do
     mkdir -p "$out/Resources/$region.lproj"
     cp -X "Resources/$region.lproj/InfoPlist.strings" "$out/Resources/$region.lproj/"
 done
@@ -56,9 +56,9 @@ swiftc -target "$target" -O -whole-module-optimization -parse-as-library -defaul
 otool -L "$exe" | grep -F "$install_name ("
 # Synced folders may reattach FinderInfo between signing and verification.
 # Sign the freshly built bundle in a private staging directory first.
-stage=$(mktemp -d "${TMPDIR:-/tmp}/VibeMic3.XXXXXXXX")
+stage=$(mktemp -d "${TMPDIR:-/tmp}/VibeMic2S.XXXXXXXX")
 trap 'rm -rf "$stage"' EXIT
-staged="$stage/Vibe Mic 3.app"
+staged="$stage/Vibe Mic 2S.app"
 ditto --norsrc --noextattr "$app" "$staged"
 codesign --force --sign - --timestamp=none "$staged"
 codesign --verify --strict --deep "$staged"

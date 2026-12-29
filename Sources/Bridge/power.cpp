@@ -6,9 +6,9 @@ namespace {
 using namespace std::chrono_literals;
 using TX = dji::TransmitterState;
 using Packet = std::array<uint8_t,22>;
-#ifdef MIC3_TEST_CLOCK
-using Clock = MIC3_TEST_CLOCK;
-using WallClock = MIC3_TEST_CLOCK;
+#ifdef MIC2S_TEST_CLOCK
+using Clock = MIC2S_TEST_CLOCK;
+using WallClock = MIC2S_TEST_CLOCK;
 #else
 using Clock = std::chrono::steady_clock;
 using WallClock = std::chrono::system_clock;

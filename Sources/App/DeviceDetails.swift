@@ -4,26 +4,26 @@ extension AppModel {
   /// A connected receiver does not by itself prove that a transmitter is ready.
   var summary: (text: String, color: Color) {
     let l = language
-    if recording { return (l.text("录入快捷键中", "Recording shortcut"), Studio.blue) }
+    if recording { return (l.text("录入快捷键中", "Recording shortcut", ja: "ショートカット記録中"), Studio.blue) }
     if preview { return (receiver, Studio.blue) }
-    if conflict { return (l.text("请先退出旧版", "Quit the previous app first"), Studio.amber) }
+    if conflict { return (l.text("请先退出旧版", "Quit the other app first", ja: "他のアプリを終了してください"), Studio.amber) }
     if powerState == .restoreFailed {
-      return (l.text("请检查内录和降噪", "Check recording and noise reduction"), Studio.amber)
+      return (l.text("请检查内录和降噪", "Check recording and noise reduction", ja: "録音とノイズキャンセリングを確認"), Studio.amber)
     }
     if !needsHID && !anyPower {
-      return (l.text("请启用按键", "Enable a button first"), Studio.silver)
+      return (l.text("请启用按键", "Enable a button first", ja: "ボタンを有効にしてください"), Studio.silver)
     }
-    if !permitted { return (l.text("需要系统权限", "Permission required"), Studio.amber) }
-    if !running { return (l.text("监听已暂停", "Paused"), Studio.silver) }
+    if !permitted { return (l.text("需要系统权限", "Permission required", ja: "システム権限が必要"), Studio.amber) }
+    if !running { return (l.text("监听已暂停", "Paused", ja: "一時停止中"), Studio.silver) }
     if needsHID && !receiverConnected { return (receiver, Studio.amber) }
     if anyPower && !powerConnected {
       switch powerState {
       case .unsafeSettings, .wrongDevice:
-        return (l.text("请检查发射器设置", "Check transmitter settings"), Studio.amber)
+        return (l.text("请检查发射器设置", "Check transmitter settings", ja: "送信機の設定を確認"), Studio.amber)
       default: return (power, Studio.amber)
       }
     }
-    return (l.text("已连接，正在监听", "Connected and listening"), Studio.green)
+    return (l.text("已连接，正在监听", "Connected and listening", ja: "接続済み・待機中"), Studio.green)
   }
 }
 
@@ -34,10 +34,10 @@ struct DeviceDetails: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       HStack {
-        Text(lang.text("设备与权限", "Device and access")).font(.headline)
+        Text(lang.text("设备与权限", "Device and access", ja: "デバイスと権限")).font(.headline)
         Spacer()
         if !model.preview {
-          Button(lang.text("重新检查", "Check again")) { model.refresh() }
+          Button(lang.text("重新检查", "Check again", ja: "再確認")) { model.refresh() }
             .disabled(model.recording)
         }
       }
@@ -45,39 +45,43 @@ struct DeviceDetails: View {
         Text(
           lang.text(
             "离线演示不连接设备，不发快捷键，设置仅本次生效。",
-            "Preview stays offline. No keys are sent or settings saved."))
+            "Preview stays offline. No keys are sent or settings saved.",
+            ja: "オフラインプレビューはデバイスに接続せず、キーも送信しません。設定はこのセッションのみ有効です。"))
       } else if model.conflict {
         Text(
           lang.text(
-            "请退出其他 Mic 监听程序，再重新检查。",
-            "Quit other Mic listeners, then check again."))
+            "请退出其他 Mic 监听程序（dji-vibe-mic、Vibe Mic 3、Mic3 Power），再重新检查。",
+            "Quit other Mic listeners (dji-vibe-mic, Vibe Mic 3, Mic3 Power), then check again.",
+            ja: "他の Mic アプリ（dji-vibe-mic、Vibe Mic 3、Mic3 Power）を終了してから再確認してください。"))
       } else {
-        line(lang.text("USB 接收器", "USB receiver"), model.receiver)
-        line(lang.text("电源键", "Power button"), model.power)
+        line(lang.text("USB 接收器", "USB receiver", ja: "USB 受信機"), model.receiver)
+        line(lang.text("电源键", "Power button", ja: "電源ボタン"), model.power)
         Divider()
-        permission(lang.text("辅助功能", "Accessibility"), granted: model.trusted)
+        permission(lang.text("辅助功能", "Accessibility", ja: "アクセシビリティ"), granted: model.trusted)
         if model.needsHID {
-          permission(lang.text("输入监控", "Input Monitoring"), granted: model.monitored)
+          permission(lang.text("输入监控", "Input Monitoring", ja: "入力監視"), granted: model.monitored)
         }
         if !model.permitted {
-          Button(lang.text("允许访问…", "Allow access…")) { model.requestAccess() }
+          Button(lang.text("允许访问…", "Allow access…", ja: "アクセスを許可…")) { model.requestAccess() }
             .disabled(model.recording)
         }
       }
       if !model.lastEvent.isEmpty {
-        line(lang.text("最近操作", "Last action"), model.lastEvent)
+        line(lang.text("最近操作", "Last action", ja: "直近の操作"), model.lastEvent)
       }
       Divider()
       VStack(alignment: .leading, spacing: 8) {
         Text(
           lang.text(
-            "快捷键在所有应用生效，回车可能直接发送消息。",
-            "Shortcuts work across apps. Return can send a message."))
+            "快捷键在所有应用生效，回车可能直接发送消息。配对键双击用于切换无线模式，本应用不映射该手势。",
+            "Shortcuts work across apps. Return can send a message. Link double-tap switches wireless mode and is never mapped.",
+            ja: "ショートカットは全アプリで有効です。リターンキーでメッセージが送信される場合があります。リンクボタンの2回押しは無線モード切替のため割り当てません。"))
         if model.anyPower {
           Text(
             lang.text(
-              "内录前先暂停监听。单击电源键会开始内录，应用会尝试停录，可能留下短录音。双击后会尝试还原降噪。接收器上的操作也可能触发快捷键。",
-              "Pause before recording. Tapping Power starts recording. The app tries to stop it and may leave a short clip. After a double-tap it tries to restore noise reduction. Changes on the receiver can also trigger shortcuts."
+              "电源键手势依赖状态遥测（2S 实机验证中）；若关闭两项电源键开关，仅通过 USB HID 使用配对键单击 Fn。内录前请先暂停监听。",
+              "Power gestures depend on status telemetry (2S hardware verification in progress). Turn both power toggles off to use pure USB HID link-button Fn. Pause before recording.",
+              ja: "電源ボタンの操作は状態テレメトリに依存します（2S 実機確認中）。電源ボタンの2項目をオフにすると、USB HID のリンクボタン単押し Fn のみで動作します。録音前に一時停止してください。"
             ))
         }
       }
@@ -106,6 +110,6 @@ struct DeviceDetails: View {
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(title)
-    .accessibilityValue(granted ? lang.text("已允许", "Allowed") : lang.text("未允许", "Not allowed"))
+    .accessibilityValue(granted ? lang.text("已允许", "Allowed", ja: "許可済み") : lang.text("未允许", "Not allowed", ja: "未許可"))
   }
 }

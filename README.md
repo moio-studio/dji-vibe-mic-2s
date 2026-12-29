@@ -1,93 +1,85 @@
-https://github.com/user-attachments/assets/d5774ef9-370f-4920-b7e5-347b506a2fc0
-
 <p align="center">
-  <a href="https://github.com/JosssphZhou/dji-vibe-mic/releases/tag/mic3-v0.2.0"><img src="docs/images/hero.png" width="100%" alt="Vibe Mic 3. Use the DJI Mic 3 transmitter to send Fn, Return and Command Z on your Mac."></a>
+  English | <a href="README.ja.md">日本語</a> | <a href="README.zh-CN.md">简体中文</a> | <a href="TESTING.md">Testing</a> | <a href="NOTICE.md">Credits</a>
 </p>
 
-<p align="center"><strong><a href="https://github.com/JosssphZhou/dji-vibe-mic/releases/download/mic3-v0.2.0/Vibe-Mic-3-0.2.0-macOS-arm64-notarized.zip">Download for Mac</a></strong> <sub> Apple silicon, macOS 26+ | Notarized by Apple</sub></p>
+<h1 align="center">Vibe Mic 2S</h1>
 
-<h3 align="center">Copy this prompt and send it to your coding agent</h3>
-
-```text
-Install Vibe Mic 3 on my Mac from https://github.com/JosssphZhou/dji-vibe-mic. Leave listening paused and keep my existing microphone settings.
-```
-
-<p align="center"><sub>Use a DJI Mic 3 receiver connected by USB. Try the settings in offline preview without a microphone.</sub></p>
-
-<!-- badges:start -->
 <p align="center">
-  <a href="https://github.com/JosssphZhou/dji-vibe-mic/stargazers"><img src="https://img.shields.io/github/stars/JosssphZhou/dji-vibe-mic" alt="GitHub stars"></a>
-  <a href="https://github.com/JosssphZhou/dji-vibe-mic/releases/tag/mic3-v0.2.0"><img src="https://img.shields.io/badge/Vibe_Mic_3-0.2.0-ef8118" alt="Vibe Mic 3 0.2.0"></a>
+  A macOS menu bar utility that maps DJI Mic Mini 2S transmitter button presses to customizable shortcuts over USB.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Vibe_Mic_2S-0.1.0-ef8118" alt="Vibe Mic 2S 0.1.0">
   <img src="https://img.shields.io/badge/macOS-26%2B-26282b" alt="macOS 26 and later">
+  <img src="https://img.shields.io/badge/USB_PID-4015_%7C_4115-26282b" alt="USB PID 0x4015 and 0x4115">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-26282b" alt="MIT license"></a>
 </p>
-<!-- badges:end -->
-
-<p align="center">
-  English | <a href="README.zh-CN.md">简体中文</a> | <a href="https://github.com/JosssphZhou/dji-vibe-mic/releases/tag/mic3-v0.2.0">Release notes</a> | <a href="TESTING.md">Testing</a>
-</p>
-
-<p align="center">
-  <strong>Forked from <a href="https://github.com/Misakago/dji-vibe-mic">Misakago/dji-vibe-mic</a>.</strong> This fork focuses on DJI Mic 3 and USB control on macOS.
-</p>
-
-## What Vibe Mic 3 is
-
-Vibe Mic 3 maps the two buttons on a DJI Mic 3 transmitter to three Mac shortcuts. Tap the link button to start dictation, tap it again to stop, then tap power to press Return. Your dictation app needs to respond to a single Fn press for this example to work.
-
-<p align="center">
-  <img src="docs/images/settings.png" width="752" alt="Vibe Mic 3 offline preview with a rotatable transmitter, a language switch and three editable shortcuts.">
-</p>
-
-Switch between **中文** and **English** at the top right. The menu bar changes with the window. Drag the transmitter to see its buttons and clip. Click a button on the model or a gesture name to preview the mapping without sending a keystroke.
-
-## Why Vibe Mic 3
-
-| Transmitter gesture | Default shortcut | What happens on the mic |
-| --- | --- | --- |
-| Tap link | Fn | Fires on release, without waiting for a double tap. |
-| Tap power | Return | Starts a recording. The app requests a stop and waits for confirmation. |
-| Double-tap power | ⌘Z | Toggles noise cancellation. The app restores the previous state and checks it. |
-
-- **Choose your own shortcuts.** Click a shortcut, press a new key combination, or press Esc to cancel. Each mapping has a switch. Changes apply across apps and are saved locally.
-- **Connect over USB.** The app finds one supported receiver and monitors one transmitter in any of its four slots. No serial number, audio driver or cloud account is required.
-- **Keep the link button responsive.** Only single taps are mapped on this button. Double-tapping it can switch the transmitter's wireless mode.
 
 > [!IMPORTANT]
-> Pause listening before making a recording you want to keep. Power gestures are inferred from recording and noise cancellation changes. Receiver screen controls can also trigger shortcuts. A tap may leave a short audio file. The app never deletes recordings. If the receiver disconnects, check the recording light and noise cancellation on the transmitter.
+> **Credits & Upstream Projects**
+> - Forked from [**JosssphZhou/dji-vibe-mic**](https://github.com/JosssphZhou/dji-vibe-mic) (Vibe Mic 3)
+> - Built on [**Misakago/dji-vibe-mic**](https://github.com/Misakago/dji-vibe-mic) (DJI Mic Mini)
+> - Telemetry parsers from [**SanMurakami/mic3-bridge**](https://github.com/SanMurakami/mic3-bridge)
+> - Mic Mini 2S USB PID references from [**Misakago/dji-vibe-mic PR #1**](https://github.com/Misakago/dji-vibe-mic/pull/1) (`taka-stack`), [**qubik89/MicControl-APP**](https://github.com/qubik89/MicControl-APP), and [**usokawa/dji-mic-mo**](https://github.com/usokawa/dji-mic-mo)
+>
+> All upstream copyright notices and license files are preserved in [LICENSE](LICENSE), [NOTICE.md](NOTICE.md), and `Licenses/`.
 
-## How to use
+> [!WARNING]
+> **Hardware verification in progress.** Software tests, offline USB bridge simulation (both `0x4015` and `0x4115`), build, and UI renders pass locally, but real DJI Mic Mini 2S hardware verification is still underway. Test reports—especially covering `0x4015` / `0x4115` recognition, Link-button HID `Fn`, and Power-button telemetry—are very welcome in [Issues](https://github.com/moio-studio/dji-vibe-mic-2s/issues).
 
-### Install Vibe Mic 3 on your Mac
+<p align="center">
+  <img src="docs/images/settings-en.png" width="800" alt="Vibe Mic 2S offline preview window in English showing the rotatable transmitter model, English/日本語/中文 switcher, and three configurable shortcut rows.">
+</p>
 
-[Download Vibe Mic 3 v0.2.0](https://github.com/JosssphZhou/dji-vibe-mic/releases/download/mic3-v0.2.0/Vibe-Mic-3-0.2.0-macOS-arm64-notarized.zip) for Apple silicon running macOS 26 or later. Unzip the archive and drag **Vibe Mic 3.app** into Applications. The prerelease is signed with Developer ID and notarized by Apple.
+## Features
 
-1. Connect one DJI Mic 3 receiver (`2ca3:4015`) by USB and pair one transmitter. The app starts paused and stays paused while dji-vibe-mic or Mic3 Power is running.
-2. For Fn alone, turn off both power mappings. To use power gestures, enable both button controls on the receiver and disable loop recording, automatic recording at power-on and low-battery recording. Check free space. The app leaves these settings and vibration unchanged.
-3. Click **Allow access**. Accessibility lets the app check focus and send shortcuts. Input Monitoring lets it read the link button. Click the status under the app name to check permissions or retry.
-4. Click **Start listening**. Wait for **Connected and listening**, then test in a blank document. Return can send a chat message. Use **Pause** before recording audio.
+| Transmitter gesture | Default shortcut | Notes |
+| --- | --- | --- |
+| Tap Link | `Fn` | Core gesture over USB HID (`0x2ca3:0x4015` and `0x2ca3:0x4115`). Fires on release. **Double-tap Link is intentionally never mapped** because double-pressing it on Mic Mini 2S switches wireless mode (Bluetooth / Receiver). |
+| Tap Power | `Return` | Optional toggle. Uses DUML telemetry inherited from `mic3-bridge` (2S verification pending). |
+| Double-tap Power | `⌘Z` | Optional toggle. Uses DUML telemetry inherited from `mic3-bridge` (2S verification pending). |
 
-Click the reset arrow next to **Shortcuts** to restore all three shortcuts and turn their switches on. Duplicate bindings are rejected, even for disabled rows. Disabling a power mapping leaves that gesture's native mic behavior in place.
+- **Supports both Mic Mini 2S USB PIDs:** Enumerates `IOUSBHostDevice` and matches `IOHIDManager` with `IOHIDManagerSetDeviceMatchingMultiple` for both `0x2ca3:0x4015` (2-channel) and `0x2ca3:0x4115` (4-channel / quadraphonic mode), while enforcing a strict single-receiver rule (even if one `0x4015` and one `0x4115` are connected together).
+- **Pure USB HID mode:** Turn off both Power toggles to use Link-button single-tap `Fn` purely over USB HID without starting the telemetry loop. This works even if Mic 3 telemetry differs on 2S hardware.
+- **Customizable shortcuts & live language switching:** Click any shortcut pill to record a new key combination (or `Esc` to cancel). Switch live between **English**, **日本語**, and **中文** in the window header or menu bar.
+- **Safe coexistence:** Automatically pauses if `dji-vibe-mic`, `Vibe Mic 3`, or `Mic3 Power` is running.
+- **Focus & modifier safety:** Checks Accessibility focus before posting shortcuts, avoids posting `Return` outside verified text inputs or in secure fields, and never deletes recordings.
 
-### Build and preview
+## Build from Source
 
-Use Xcode command line tools with Swift 6.2 or later and C++17. The scripts verify and build the bundled libusb source offline. Local builds use an ad hoc signature.
+Requirements: macOS 26+ (Apple silicon or Intel with Xcode Command Line Tools). No prebuilt release archive is published yet while real 2S hardware testing is in progress.
 
 ```sh
-git clone https://github.com/JosssphZhou/dji-vibe-mic.git
-cd dji-vibe-mic
+git clone https://github.com/moio-studio/dji-vibe-mic-2s.git
+cd dji-vibe-mic-2s
 ./test.sh
 ./build.sh
-".build/Vibe Mic 3.app/Contents/MacOS/VibeMic3" --self-test
-open ".build/Vibe Mic 3.app" --args --preview
 ```
 
-Click **Play demo** to preview enabled gestures in sequence. Offline preview never connects to a device, sends keystrokes or saves edits. Normal launches remember your language and shortcuts. The interface has been tested on a Mac. [Physical Mic 3 testing](TESTING.md) of the unified build is still pending.
+The script verifies the SHA-256 of the bundled `Dependencies/libusb-1.0.30.tar.bz2` archive, builds a replaceable `libusb`, compiles `RemoteCore`, the C++ bridge, and the Swift app, and outputs an ad-hoc signed bundle at:
 
-## Community
+```text
+.build/Vibe Mic 2S.app
+```
 
-Please include your macOS version, firmware version and the gesture you tested when reporting a problem in [Issues](https://github.com/JosssphZhou/dji-vibe-mic/issues). Omit device serials, recordings and private messages.
+To use a custom `libusb` installation instead of the bundled source archive, set `LIBUSB_PREFIX` to a prefix containing `include/` and `lib/` before running `./build.sh`.
 
-We forked [dji-vibe-mic v0.3.3](https://github.com/Misakago/dji-vibe-mic/tree/6e6e709974ea10b351b5349d309ed8d8cd697956) and adapted its USB input, keyboard safeguards and shortcut recorder. This fork adds Mic 3 power gestures using the telemetry parsers from [SanMurakami/mic3-bridge](https://github.com/SanMurakami/mic3-bridge). It does not install the upstream virtual microphone. Thanks to both projects.
+### Run the Offline Preview
 
-<p align="center"><sub>Independent community project. No affiliation with DJI. <a href="LICENSE">MIT license</a> | <a href="NOTICE.md">Upstream credits and third-party licenses</a></sub></p>
+Explore the UI, rotatable Metal transmitter model, shortcut editor, and 3-language switcher without connecting hardware or touching permissions:
+
+```sh
+".build/Vibe Mic 2S.app/Contents/MacOS/VibeMic2S" --preview
+```
+
+### Run the Self-Test
+
+```sh
+".build/Vibe Mic 2S.app/Contents/MacOS/VibeMic2S" --self-test
+```
+
+See [TESTING.md](TESTING.md) for the full offline and DJI Mic Mini 2S hardware verification checklist.
+
+## License
+
+MIT — see [LICENSE](LICENSE). Third-party notices and preserved upstream licenses are in [NOTICE.md](NOTICE.md) and `Licenses/`. Not affiliated with or endorsed by DJI.

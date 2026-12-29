@@ -1,13 +1,24 @@
-# 来源与许可
+# Credits and Licenses
 
-Vibe Mic 3 是一个独立构建的 macOS 应用，保留上游 MIT 许可和版权声明，见 [LICENSE](LICENSE)。
+Vibe Mic 2S is an independent open-source macOS utility adapted for the DJI Mic Mini 2S over USB. It preserves upstream MIT licenses and copyright notices; see [LICENSE](LICENSE).
 
-- [Misakago/dji-vibe-mic v0.3.3](https://github.com/Misakago/dji-vibe-mic/tree/6e6e709974ea10b351b5349d309ed8d8cd697956)，MIT，© 2026 Misakago。沿用上游图标，改编了 Shortcut、Keyboard、Instance、KeyRecorder、USB 和点击判定。新入口将范围收窄到 Mic 3 的 USB 快捷键控制，采用独立应用标识，移除了对原音频驱动、升级流程及特定听写客户端的依赖。保留的许可见 [Licenses/dji-vibe-mic.txt](Licenses/dji-vibe-mic.txt)。
-- [SanMurakami/mic3-bridge](https://github.com/SanMurakami/mic3-bridge/tree/92840a2e407423caa55e0fd7dde7e0a392fea68a)，MIT，© 2026 MurakamiSan。Sources/Bridge/bridge 内的三个头文件负责识别、解析设备状态与按键设置。应用只使用停止新内录和还原降噪两类控制操作。见 [Licenses/mic3-bridge.txt](Licenses/mic3-bridge.txt)。
-- [libusb](https://github.com/libusb/libusb)，LGPL 2.1 或更高版本，许可见 [Licenses/libusb.txt](Licenses/libusb.txt)。应用通过可替换的动态库连接 USB。预编译测试包使用 [libusb 1.0.30 源码对应版本](https://github.com/libusb/libusb/tree/v1.0.30)，构建时使用原版 Xcode 配置并调整动态库加载路径和本地签名。原始源码归档在 Dependencies 目录，构建脚本会验证 SHA-256。可从对应源码自行编译，在运行构建脚本前设置 LIBUSB_PREFIX 指向包含 include 和 lib 的目录来替换库。
+## Upstream Projects
 
-## 产品图与模型
+- [JosssphZhou/dji-vibe-mic](https://github.com/JosssphZhou/dji-vibe-mic) (Vibe Mic 3, v0.2.0, MIT) — Direct fork parent. Provides the macOS app architecture, SwiftUI/AppKit interface, Metal transmitter view, live language switching, shortcut recorder, and USB bridge integration.
+- [Misakago/dji-vibe-mic](https://github.com/Misakago/dji-vibe-mic) (DJI Mic Mini, v0.3.3, MIT, © 2026 Misakago) — Original project. Provides the app icon, `Inlay.json` nameplate contour reference, and the adapted `Shortcut`, `Keyboard`, `Instance`, `Pulse`, `Receiver`, and key recorder implementations. Preserved license: [Licenses/dji-vibe-mic.txt](Licenses/dji-vibe-mic.txt).
+- [SanMurakami/mic3-bridge](https://github.com/SanMurakami/mic3-bridge) (MIT, © 2026 MurakamiSan) — Provides the three C++ telemetry/identity headers in `Sources/Bridge/bridge/` (`DeviceSettings.hpp`, `MicIdentity.hpp`, `MicTelemetry.hpp`). This utility uses only the stop-recording and noise-cancellation-restore control packets when optional power-button gestures are enabled. Preserved license: [Licenses/mic3-bridge.txt](Licenses/mic3-bridge.txt).
+- [libusb](https://github.com/libusb/libusb) (LGPL 2.1 or later) — Replaceable dynamic library used for USB communication. Preserved license: [Licenses/libusb.txt](Licenses/libusb.txt). Builds use the bundled [libusb 1.0.30](https://github.com/libusb/libusb/tree/v1.0.30) source archive in `Dependencies/` with SHA-256 verification. You can substitute your own build by setting `LIBUSB_PREFIX` to a directory containing `include/` and `lib/` before running `./build.sh`.
 
-README 首图是为本项目生成的 DJI Mic 3 外观示意图，参考了 [DJI Mic 3 单发单收套装展示](https://www.hobbydynamics.ph/products/dji-mic-3-1-tx-1-rx)。图中设备比例和显示内容仅供示意。DJI 名称和标识归原权利人所有。设置窗口图片来自本应用的离线预览。
+## DJI Mic Mini 2S USB PID References
 
-应用内的发射器由本项目的 Metal 着色器绘制，外壳、侧键、背夹和触点为外观示意。铭牌纹理根据上游 [Artwork/Inlay.json](https://github.com/Misakago/dji-vibe-mic/blob/6e6e709974ea10b351b5349d309ed8d8cd697956/Artwork/Inlay.json) 的轮廓生成，沿用上游 MIT 许可和版权声明。项目与 DJI 无官方关联，代码许可不授予商标权。
+- [Misakago/dji-vibe-mic PR #1](https://github.com/Misakago/dji-vibe-mic/pull/1) (`taka-stack`)
+- [qubik89/MicControl-APP](https://github.com/qubik89/MicControl-APP)
+- [usokawa/dji-mic-mo](https://github.com/usokawa/dji-mic-mo)
+
+These references document the DJI Mic Mini 2S USB vendor and product IDs (`0x2ca3:0x4015` for 2-channel mode and `0x2ca3:0x4115` for 4-channel / quadraphonic mode).
+
+## Artwork and Trademarks
+
+The in-app transmitter preview is rendered procedurally by Metal shaders inherited from Vibe Mic 3. The nameplate texture derives from upstream [Artwork/Inlay.json](https://github.com/Misakago/dji-vibe-mic/blob/6e6e709974ea10b351b5349d309ed8d8cd697956/Artwork/Inlay.json) under MIT.
+
+Settings screenshots in `docs/images/` come from this app's offline preview mode (`--self-test --render`). This project is not affiliated with or endorsed by DJI; the code license grants no trademark rights.

@@ -6,8 +6,27 @@ import RemoteCore
 
 @MainActor
 final class Receiver {
-    private static let vendor = 0x2ca3
-    private static let product = 0x4015
+    static let vendor = 0x2ca3
+    /// DJI Mic Mini 2S USB receiver Product IDs: 0x4015 (2-ch) and 0x4115 (4-ch / quadraphonic).
+    static let productIDs: [Int] = [0x4015, 0x4115]
+
+    static func isSupportedProduct(_ product: Int) -> Bool {
+        productIDs.contains(product)
+    }
+
+    static func matchingDictionaries(location: UInt32? = nil) -> [[String: Any]] {
+        productIDs.map { product in
+            var filter: [String: Any] = [
+                kIOHIDVendorIDKey: vendor,
+                kIOHIDProductIDKey: product,
+                kIOHIDTransportKey: "USB",
+                kIOHIDPrimaryUsagePageKey: 12,
+                kIOHIDPrimaryUsageKey: 1,
+            ]
+            if let location { filter[kIOHIDLocationIDKey] = location }
+            return filter
+        }
+    }
     private let status: (DeviceStatus) -> Void
     private let tap: () -> Void
     private var timer: Timer?
@@ -52,26 +71,35 @@ final class Receiver {
         case none, multiple, unavailable, single(UInt32)
     }
 
-    // Enumerate USB hosts first so a second receiver is never seized for discovery.
+    // Enumerate USB hosts first so a second receiver (including mixed 0x4015/0x4115) is never seized for discovery.
     private static func inventory() -> Inventory {
         let filter: [String: Any] = [
             kIOProviderClassKey: "IOUSBHostDevice",
-            kIOPropertyMatchKey: ["idVendor": vendor, "idProduct": product],
+            kIOPropertyMatchKey: ["idVendor": vendor],
         ]
         var iterator: io_iterator_t = IO_OBJECT_NULL
         guard IOServiceGetMatchingServices(kIOMainPortDefault, filter as CFDictionary, &iterator) == KERN_SUCCESS
         else { return .unavailable }
         defer { IOObjectRelease(iterator) }
-        let device = IOIteratorNext(iterator)
-        guard device != IO_OBJECT_NULL else { return .none }
-        defer { IOObjectRelease(device) }
-        let second = IOIteratorNext(iterator)
-        if second != IO_OBJECT_NULL { IOObjectRelease(second); return .multiple }
-        guard IOIteratorIsValid(iterator) != 0,
-            let id = IORegistryEntryCreateCFProperty(device, "locationID" as CFString, kCFAllocatorDefault, 0)?
-                .takeRetainedValue() as? NSNumber, id.uint32Value != 0
-        else { return .unavailable }
-        return .single(id.uint32Value)
+        var matchedLocation: UInt32?
+        while case let device = IOIteratorNext(iterator), device != IO_OBJECT_NULL {
+            defer { IOObjectRelease(device) }
+            guard let productNumber = IORegistryEntryCreateCFProperty(
+                device, "idProduct" as CFString, kCFAllocatorDefault, 0
+            )?.takeRetainedValue() as? NSNumber else {
+                return .unavailable
+            }
+            guard isSupportedProduct(productNumber.intValue) else { continue }
+            if matchedLocation != nil { return .multiple }
+            guard let id = IORegistryEntryCreateCFProperty(
+                device, "locationID" as CFString, kCFAllocatorDefault, 0
+            )?.takeRetainedValue() as? NSNumber, id.uint32Value != 0 else {
+                return .unavailable
+            }
+            matchedLocation = id.uint32Value
+        }
+        guard IOIteratorIsValid(iterator) != 0 else { return .unavailable }
+        return matchedLocation.map(Inventory.single) ?? .none
     }
 
     private func refresh() {
@@ -94,12 +122,7 @@ final class Receiver {
 
     private func open(_ location: UInt32) {
         let hid = IOHIDManagerCreate(kCFAllocatorDefault, 0)
-        let filter: [String: Any] = [
-            kIOHIDVendorIDKey: Self.vendor, kIOHIDProductIDKey: Self.product,
-            kIOHIDLocationIDKey: location, kIOHIDTransportKey: "USB",
-            kIOHIDPrimaryUsagePageKey: 12, kIOHIDPrimaryUsageKey: 1,
-        ]
-        IOHIDManagerSetDeviceMatching(hid, filter as CFDictionary)
+        IOHIDManagerSetDeviceMatchingMultiple(hid, Self.matchingDictionaries(location: location) as CFArray)
         IOHIDManagerSetInputValueMatchingMultiple(hid, [0xe9, 0xea].map {
             [kIOHIDElementUsagePageKey: 12, kIOHIDElementUsageKey: $0]
         } as CFArray)

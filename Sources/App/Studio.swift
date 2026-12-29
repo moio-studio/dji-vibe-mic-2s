@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Studio {
-  static let size = CGSize(width: 752, height: 456)
+  static let size = CGSize(width: 800, height: 456)
   static let stageWidth: CGFloat = 312
   static let panel = Color(red: 0.078, green: 0.082, blue: 0.090)
   static let ink = Color(red: 0.043, green: 0.047, blue: 0.055)
@@ -23,10 +23,10 @@ struct LanguageSwitch: View {
         Button {
           model.setLanguage(language)
         } label: {
-          Text(verbatim: language.text("中文", "English"))
+          Text(verbatim: language.displayName)
             .font(.system(size: 12, weight: .medium))
             .foregroundStyle(selected ? Studio.white : Studio.silver)
-            .frame(width: language == .chinese ? 52 : 64, height: 24)
+            .frame(width: language == .english ? 56 : (language == .japanese ? 52 : 44), height: 24)
             .background(selected ? Color(white: 0.21) : .clear, in: .rect(cornerRadius: 6))
             .contentShape(Rectangle())
         }
@@ -38,7 +38,7 @@ struct LanguageSwitch: View {
     .padding(3)
     .background(Color(white: 0.04), in: .rect(cornerRadius: 9))
     .accessibilityElement(children: .contain)
-    .accessibilityLabel(model.language.text("界面语言", "Language"))
+    .accessibilityLabel(model.language.text("界面语言", "Language", ja: "表示言語"))
   }
 }
 

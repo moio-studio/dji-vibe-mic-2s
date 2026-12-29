@@ -78,8 +78,8 @@ final class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
   private func updateIcon() {
     let symbol = model.running ? "mic.fill" : "pause.circle"
-    item.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Vibe Mic 3")
-    item.button?.toolTip = "Vibe Mic 3\n" + model.receiver + "\n" + model.power
+    item.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Vibe Mic 2S")
+    item.button?.toolTip = "Vibe Mic 2S\n" + model.receiver + "\n" + model.power
   }
 
   func menuWillOpen(_ menu: NSMenu) {
@@ -89,36 +89,36 @@ final class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
       menu.addItem(withTitle: title, action: action, keyEquivalent: key).target = self
     }
     let lang = model.language
-    row("Vibe Mic 3")
-    row(lang.text("USB 接收器", "USB receiver") + "    " + model.receiver)
-    row(lang.text("电源键", "Power button") + "    " + model.power)
+    row("Vibe Mic 2S")
+    row(lang.text("USB 接收器", "USB receiver", ja: "USB 受信機") + "    " + model.receiver)
+    row(lang.text("电源键", "Power button", ja: "電源ボタン") + "    " + model.power)
     menu.addItem(.separator())
     for action in TapAction.allCases {
       let key =
         model.bindings.enabled(action)
-        ? model.bindings[action].keycaps(in: lang).joined() : lang.text("已关闭", "Off")
+        ? model.bindings[action].keycaps(in: lang).joined() : lang.text("已关闭", "Off", ja: "オフ")
       row(action.title(lang) + "    " + key)
     }
     menu.addItem(.separator())
-    row(lang.text("按键设置…", "Shortcuts…"), #selector(show), key: ",")
+    row(lang.text("按键设置…", "Shortcuts…", ja: "ショートカット設定…"), #selector(show), key: ",")
     let picker = NSMenu()
     for language in AppLanguage.allCases {
       let choice = picker.addItem(
-        withTitle: language.text("中文", "English"),
+        withTitle: language.displayName,
         action: #selector(changeLanguage(_:)), keyEquivalent: "")
       choice.target = self
       choice.representedObject = language.rawValue
       choice.state = language == lang ? .on : .off
     }
     let languageItem = menu.addItem(
-      withTitle: lang.text("语言", "Language"), action: nil, keyEquivalent: "")
+      withTitle: lang.text("语言", "Language", ja: "言語"), action: nil, keyEquivalent: "")
     languageItem.submenu = picker
     if !model.conflict && !preview {
       row(
-        model.running ? lang.text("暂停监听", "Pause") : lang.text("开始监听", "Start listening"),
+        model.running ? lang.text("暂停监听", "Pause", ja: "一時停止") : lang.text("开始监听", "Start listening", ja: "開始"),
         #selector(toggle))
     }
-    row(lang.text("退出 Vibe Mic 3", "Quit Vibe Mic 3"), #selector(quit), key: "q")
+    row(lang.text("退出 Vibe Mic 2S", "Quit Vibe Mic 2S", ja: "Vibe Mic 2S を終了"), #selector(quit), key: "q")
   }
 
   @objc private func changeLanguage(_ item: NSMenuItem) {
@@ -183,7 +183,7 @@ final class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
 extension AppModel {
   var windowTitle: String {
     preview
-      ? language.text("Vibe Mic 3 离线预览", "Vibe Mic 3 Offline Preview")
-      : language.text("Vibe Mic 3 按键设置", "Vibe Mic 3 Shortcuts")
+      ? language.text("Vibe Mic 2S 离线预览", "Vibe Mic 2S Offline Preview", ja: "Vibe Mic 2S オフラインプレビュー")
+      : language.text("Vibe Mic 2S 按键设置", "Vibe Mic 2S Shortcuts", ja: "Vibe Mic 2S ショートカット")
   }
 }

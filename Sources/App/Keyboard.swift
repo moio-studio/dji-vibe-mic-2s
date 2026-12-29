@@ -4,14 +4,14 @@ import Carbon.HIToolbox
 import OSLog
 import RemoteCore
 
-let mic3Log = Logger(subsystem: "io.github.dji-vibe-mic.mic3", category: "Mic3Button")
+let mic2sLog = Logger(subsystem: "studio.moio.vibemic2s", category: "Mic2SButton")
 
 extension Shortcut {
   func keycaps(in language: AppLanguage) -> [String] {
     if standalone != nil {
       if key == 63 { return ["fn"] }
       let side =
-        [54, 60, 61, 62].contains(key) ? language.text("右", "Right") : language.text("左", "Left")
+        [54, 60, 61, 62].contains(key) ? language.text("右", "Right", ja: "右") : language.text("左", "Left", ja: "左")
       let symbol =
         switch key {
         case 54, 55: "⌘"
@@ -27,14 +27,14 @@ extension Shortcut {
     if flags.contains(.maskShift) { caps.append("⇧") }
     if flags.contains(.maskCommand) { caps.append("⌘") }
     let symbols: [UInt16: String] = [
-      36: "↩", 48: "⇥", 49: language.text("空格", "Space"), 51: "⌫", 53: "Esc", 64: "F17",
-      71: language.text("清除", "Clear"),
+      36: "↩", 48: "⇥", 49: language.text("空格", "Space", ja: "スペース"), 51: "⌫", 53: "Esc", 64: "F17",
+      71: language.text("清除", "Clear", ja: "クリア"),
       76: "⌤",
       79: "F18", 80: "F19",
       90: "F20",
       96: "F5", 97: "F6", 98: "F7", 99: "F3", 100: "F8", 101: "F9", 103: "F11", 105: "F13",
       106: "F16",
-      107: "F14", 109: "F10", 111: "F12", 113: "F15", 114: language.text("帮助", "Help"),
+      107: "F14", 109: "F10", 111: "F12", 113: "F15", 114: language.text("帮助", "Help", ja: "ヘルプ"),
       115: "↖", 116: "⇞", 117: "⌦",
       118: "F4", 119: "↘", 120: "F2", 121: "⇟", 122: "F1", 123: "←", 124: "→", 125: "↓", 126: "↑",
     ]
@@ -46,20 +46,20 @@ extension Shortcut {
   func spoken(in language: AppLanguage) -> String {
     let names: [Character: String] = [
       "⌃": "Control", "⌥": "Option", "⇧": "Shift", "⌘": "Command",
-      "↩": language.text("回车", "Return"), "⌤": language.text("数字键盘回车", "Enter"),
-      "⇥": language.text("制表", "Tab"), "⌫": language.text("删除", "Delete"),
-      "⌦": language.text("向前删除", "Forward Delete"), "↖": "Home", "↘": "End",
-      "⇞": language.text("上一页", "Page Up"), "⇟": language.text("下一页", "Page Down"),
-      "←": language.text("向左", "Left Arrow"), "→": language.text("向右", "Right Arrow"),
-      "↓": language.text("向下", "Down Arrow"), "↑": language.text("向上", "Up Arrow"),
+      "↩": language.text("回车", "Return", ja: "リターン"), "⌤": language.text("数字键盘回车", "Enter", ja: "エンター"),
+      "⇥": language.text("制表", "Tab", ja: "タブ"), "⌫": language.text("删除", "Delete", ja: "デリート"),
+      "⌦": language.text("向前删除", "Forward Delete", ja: "フォワードデリート"), "↖": "Home", "↘": "End",
+      "⇞": language.text("上一页", "Page Up", ja: "ページアップ"), "⇟": language.text("下一页", "Page Down", ja: "ページダウン"),
+      "←": language.text("向左", "Left Arrow", ja: "左矢印"), "→": language.text("向右", "Right Arrow", ja: "右矢印"),
+      "↓": language.text("向下", "Down Arrow", ja: "下矢印"), "↑": language.text("向上", "Up Arrow", ja: "上矢印"),
     ]
     return keycaps(in: language).map { cap in
       cap.map { names[$0] ?? String($0) }.joined()
-    }.joined(separator: language.text("，", ", "))
+    }.joined(separator: language.text("，", ", ", ja: "、"))
   }
 
   private func translatedKey(in language: AppLanguage) -> String {
-    let fallback = language.text("键 \(key)", "Key \(key)")
+    let fallback = language.text("键 \(key)", "Key \(key)", ja: "キー \(key)")
     guard let input = TISCopyCurrentASCIICapableKeyboardLayoutInputSource()?.takeRetainedValue(),
       let raw = TISGetInputSourceProperty(input, kTISPropertyUnicodeKeyLayoutData)
     else { return fallback }
@@ -183,7 +183,7 @@ struct Focus {
       let app = NSWorkspace.shared.frontmostApplication,
       app.processIdentifier != getpid(), !app.isTerminated
     else {
-      if forFn { mic3Log.notice("Fn blocked: access or unavailable target") }
+      if forFn { mic2sLog.notice("Fn blocked: access or unavailable target") }
       return nil
     }
     let combined = CGEventSource.flagsState(.combinedSessionState)
@@ -204,7 +204,7 @@ struct Focus {
           CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0)
         }.min() ?? 0)
     guard !held, ordinary || special else {
-      mic3Log.notice("Blocked modifier, command held: \(held,privacy:.public)")
+      mic2sLog.notice("Blocked modifier, command held: \(held,privacy:.public)")
       return nil
     }
     let stamp = activity()
@@ -215,7 +215,7 @@ struct Focus {
           CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0)
         })
     {
-      if forFn { mic3Log.notice("Fn blocked: concurrent input") }
+      if forFn { mic2sLog.notice("Fn blocked: concurrent input") }
       return nil
     }
     // A global Fn tap has no text target. Only skip querying the editor
@@ -244,7 +244,7 @@ struct Focus {
       uptimeMS() - started < (forReturn ? 210 : 100),
       NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier
     else {
-      mic3Log.notice("No stable input focus")
+      mic2sLog.notice("No stable input focus")
       return nil
     }
     if special {
@@ -257,10 +257,10 @@ struct Focus {
         !IsSecureEventInputEnabled(), activity() == stamp, uptimeMS() - started < 210,
         NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier
       else {
-        mic3Log.notice("Residual command outside verified text field")
+        mic2sLog.notice("Residual command outside verified text field")
         return nil
       }
-      mic3Log.notice("Text input: isolated Return")
+      mic2sLog.notice("Text input: isolated Return")
     }
     return Focus(pid: app.processIdentifier, window: window, element: element, inputStamp: stamp)
   }
@@ -311,7 +311,7 @@ struct Focus {
       globalFn && shortcut == Shortcut(63)
       && !CGEventSource.flagsState(.combinedSessionState).intersection(Shortcut.mask).isEmpty
     let sequence = Self.events(for: shortcut, isolate: isolate)
-    if isolate { mic3Log.notice("Isolated standalone Fn") }
+    if isolate { mic2sLog.notice("Isolated standalone Fn") }
     guard !sequence.isEmpty, Self.activity() == inputStamp,
       NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
       !IsSecureEventInputEnabled(), uptimeMS() - started < (shortcut == Shortcut(36) ? 210 : 100)
@@ -319,9 +319,9 @@ struct Focus {
     Self.post(sequence, for: shortcut, emit: { $0.post(tap: .cghidEventTap) }) { delay, release in
       DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(delay)) {
         release()
-        mic3Log.notice("Fn up posted")
+        mic2sLog.notice("Fn up posted")
       }
-      mic3Log.notice("Fn down posted")
+      mic2sLog.notice("Fn down posted")
     }
     return true
   }
