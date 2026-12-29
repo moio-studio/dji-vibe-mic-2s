@@ -8,6 +8,8 @@
   A macOS menu bar utility that maps DJI Mic Mini 2S transmitter button presses to customizable shortcuts over USB.
 </p>
 
+<p align="center"><strong><a href="https://github.com/moio-studio/dji-vibe-mic-2s/releases/download/v0.1.0/Vibe-Mic-2S-0.1.0-macOS-arm64-adhoc.zip">Download v0.1.0 for Mac (Apple silicon, ad-hoc signed)</a></strong> <sub> macOS 26+ | <a href="https://github.com/moio-studio/dji-vibe-mic-2s/releases/tag/v0.1.0">Release notes</a> | <a href="#code-signing--macos-permissions-updating--rebuilding">Signing &amp; permissions note</a></sub></p>
+
 <p align="center">
   <img src="https://img.shields.io/badge/Vibe_Mic_2S-0.1.0-ef8118" alt="Vibe Mic 2S 0.1.0">
   <img src="https://img.shields.io/badge/macOS-26%2B-26282b" alt="macOS 26 and later">
@@ -24,8 +26,10 @@
 >
 > All upstream copyright notices and license files are preserved in [LICENSE](LICENSE), [NOTICE.md](NOTICE.md), and `Licenses/`.
 
-> [!WARNING]
-> **Hardware verification in progress.** Software tests, offline USB bridge simulation (both `0x4015` and `0x4115`), build, and UI renders pass locally, but real DJI Mic Mini 2S hardware verification is still underway. Test reports—especially covering `0x4015` / `0x4115` recognition, Link-button HID `Fn`, and Power-button telemetry—are very welcome in [Issues](https://github.com/moio-studio/dji-vibe-mic-2s/issues).
+> [!NOTE]
+> **Hardware status (v0.1.0):**
+> - **Verified on real DJI Mic Mini 2S (`0x2ca3:0x4015`):** Link button single-tap (`Fn`) over USB HID works on real hardware.
+> - **Experimental / Under investigation:** Power button single-tap (`Return`) and double-tap (`⌘Z`) are **disabled by default**. On real 2S hardware, Interface 4 Alt 1 opened and detected recording state transitions, but `eligibility()` reported `unsafeSettings`, so pressing Power currently starts internal recording instead of stopping it. Investigation and workaround work are ongoing—reports for `0x4015` / `0x4115` are welcome in [Issues](https://github.com/moio-studio/dji-vibe-mic-2s/issues).
 
 <p align="center">
   <img src="docs/images/settings-en.png" width="800" alt="Vibe Mic 2S offline preview window in English showing the rotatable transmitter model, English/日本語/中文 switcher, and three configurable shortcut rows.">
@@ -35,9 +39,9 @@
 
 | Transmitter gesture | Default shortcut | Notes |
 | --- | --- | --- |
-| Tap Link | `Fn` | Core gesture over USB HID (`0x2ca3:0x4015` and `0x2ca3:0x4115`). Fires on release. **Double-tap Link is intentionally never mapped** because double-pressing it on Mic Mini 2S switches wireless mode (Bluetooth / Receiver). |
-| Tap Power | `Return` | Optional toggle. Uses DUML telemetry inherited from `mic3-bridge` (2S verification pending). |
-| Double-tap Power | `⌘Z` | Optional toggle. Uses DUML telemetry inherited from `mic3-bridge` (2S verification pending). |
+| Tap Link | `Fn` | **Hardware-verified on `0x2ca3:0x4015`** (`0x4115` also matched). Enabled by default; fires on release over USB HID. **Double-tap Link is intentionally never mapped** because double-pressing it on Mic Mini 2S switches wireless mode (Bluetooth / Receiver). |
+| Tap Power | `Return` | **Experimental (off by default).** Currently starts internal recording on 2S (`unsafeSettings` under investigation). |
+| Double-tap Power | `⌘Z` | **Experimental (off by default).** Uses DUML telemetry inherited from `mic3-bridge` (2S investigation ongoing). |
 
 - **Supports both Mic Mini 2S USB PIDs:** Enumerates `IOUSBHostDevice` and matches `IOHIDManager` with `IOHIDManagerSetDeviceMatchingMultiple` for both `0x2ca3:0x4015` (2-channel) and `0x2ca3:0x4115` (4-channel / quadraphonic mode), while enforcing a strict single-receiver rule (even if one `0x4015` and one `0x4115` are connected together).
 - **Pure USB HID mode:** Turn off both Power toggles to use Link-button single-tap `Fn` purely over USB HID without starting the telemetry loop. This works even if Mic 3 telemetry differs on 2S hardware.
@@ -47,7 +51,9 @@
 
 ## Build from Source
 
-Requirements: macOS 26+ (Apple silicon or Intel with Xcode Command Line Tools). No prebuilt release archive is published yet while real 2S hardware testing is in progress.
+Prebuilt Apple silicon archive: [**Vibe-Mic-2S-0.1.0-macOS-arm64-adhoc.zip**](https://github.com/moio-studio/dji-vibe-mic-2s/releases/download/v0.1.0/Vibe-Mic-2S-0.1.0-macOS-arm64-adhoc.zip) (**ad-hoc signed**, not notarized—see [Code Signing & macOS Permissions](#code-signing--macos-permissions-updating--rebuilding)).
+
+To build from source, you need macOS 26+ with Xcode Command Line Tools:
 
 ```sh
 git clone https://github.com/moio-studio/dji-vibe-mic-2s.git

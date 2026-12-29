@@ -8,6 +8,8 @@
   通过 USB 将 DJI Mic Mini 2S 发射器按键映射为可自定义 macOS 快捷键的菜单栏工具。
 </p>
 
+<p align="center"><strong><a href="https://github.com/moio-studio/dji-vibe-mic-2s/releases/download/v0.1.0/Vibe-Mic-2S-0.1.0-macOS-arm64-adhoc.zip">下载 v0.1.0（Apple silicon / 本地临时签名）</a></strong> <sub> macOS 26 及以上 | <a href="https://github.com/moio-studio/dji-vibe-mic-2s/releases/tag/v0.1.0">发布说明</a> | <a href="#代码签名与-macos-权限更新--重新构建">签名与权限说明</a></sub></p>
+
 <p align="center">
   <img src="https://img.shields.io/badge/Vibe_Mic_2S-0.1.0-ef8118" alt="Vibe Mic 2S 0.1.0">
   <img src="https://img.shields.io/badge/macOS-26%2B-26282b" alt="macOS 26 及以上">
@@ -24,8 +26,10 @@
 >
 > 所有上游版权声明与许可文件均完整保留于 [LICENSE](LICENSE)、[NOTICE.md](NOTICE.md) 和 `Licenses/`。
 
-> [!WARNING]
-> **实机验证进行中。** 离线单元测试、USB 桥接模拟（覆盖 `0x4015` 与 `0x4115`）、应用构建和界面渲染已在本地通过，但 DJI Mic Mini 2S 真机验证仍在进行中。欢迎在 [Issues](https://github.com/moio-studio/dji-vibe-mic-2s/issues) 反馈实机测试结果（尤其是 `0x4015` / `0x4115` 识别、配对键 HID `Fn` 和电源键状态遥测情况）。
+> [!NOTE]
+> **实机验证状态（v0.1.0）：**
+> - **已实机验证（DJI Mic Mini 2S / `0x2ca3:0x4015`）：** 配对键单击（`Fn`）通过 USB HID 在真机上工作正常。
+> - **实验中 / 排查中（默认关闭）：** 电源键单击（`Return`）与双击（`⌘Z`）在 2S 真机上已能打开 Interface 4 Alt 1 并检测到录音状态变化，但因触发 `unsafeSettings` 导致按下电源键会启动内录而未被拦截。协议适配与替代方案排查中，欢迎在 [Issues](https://github.com/moio-studio/dji-vibe-mic-2s/issues) 提交 `0x4015` / `0x4115` 测试报告。
 
 <p align="center">
   <img src="docs/images/settings-zh.png" width="800" alt="Vibe Mic 2S 中文离线预览界面，展示可旋转发射器模型、English/日本語/中文切换和三组可编辑快捷键。">
@@ -35,9 +39,9 @@
 
 | 发射器按键 | 默认快捷键 | 说明 |
 | --- | --- | --- |
-| 单击配对键 | `Fn` | 基于 USB HID（`0x2ca3:0x4015` 与 `0x2ca3:0x4115`）的核心手势，松开即触发。**配对键双击在 Mic Mini 2S 上用于切换无线模式（蓝牙 / 接收器），本应用不映射该手势。** |
-| 单击电源键 | `Return` | 可选开关。复用来自 `mic3-bridge` 的遥测解析（2S 实机待验证）。 |
-| 双击电源键 | `⌘Z` | 可选开关。复用来自 `mic3-bridge` 的遥测解析（2S 实机待验证）。 |
+| 单击配对键 | `Fn` | **已实机验证（`0x2ca3:0x4015`，同时匹配 `0x4115`）。** 默认开启，松开即触发。**配对键双击在 Mic Mini 2S 上用于切换无线模式（蓝牙 / 接收器），本应用不映射该手势。** |
+| 单击电源键 | `Return` | **实验中（默认关闭）。** 2S 真机上当前会触发内录（`unsafeSettings` 排查中）。 |
+| 双击电源键 | `⌘Z` | **实验中（默认关闭）。** 复用来自 `mic3-bridge` 的遥测解析（2S 排查中）。 |
 
 - **支持两个 2S USB PID：** 在 `IOUSBHostDevice` 枚举与 `IOHIDManagerSetDeviceMatchingMultiple` 中同时支持 `0x2ca3:0x4015`（2 声道）和 `0x2ca3:0x4115`（4 声道 / 四声道模式），并保持单接收器安全限制（同时插入 `0x4015` 与 `0x4115` 也会拒绝连接）。
 - **纯 USB HID 模式：** 关闭两个电源键开关后，不会启动遥测循环，仅通过 USB HID 使用配对键单击 `Fn`。即使 Mic 3 遥测与 2S 存在差异，核心手势仍可独立工作。
@@ -47,7 +51,9 @@
 
 ## 从源码构建
 
-环境要求：macOS 26 及以上（需安装 Xcode Command Line Tools）。实机验证完成前暂不提供预编译安装包。
+Apple silicon 预编译包：[**Vibe-Mic-2S-0.1.0-macOS-arm64-adhoc.zip**](https://github.com/moio-studio/dji-vibe-mic-2s/releases/download/v0.1.0/Vibe-Mic-2S-0.1.0-macOS-arm64-adhoc.zip)（**临时签名 ad-hoc**，未公证；详见[代码签名与 macOS 权限](#代码签名与-macos-权限更新--重新构建)）。
+
+从源码构建需要 macOS 26 及以上与 Xcode Command Line Tools。
 
 ```sh
 git clone https://github.com/moio-studio/dji-vibe-mic-2s.git

@@ -1,7 +1,10 @@
 # Testing & Hardware Verification Guide
 
 > [!NOTE]
-> Real DJI Mic Mini 2S hardware verification is currently in progress. Offline unit, bridge, and render checks run in software without a device. Community test reports via [GitHub Issues](https://github.com/moio-studio/dji-vibe-mic-2s/issues) are welcome—please omit serial numbers and other private identifiers from logs.
+> **Current DJI Mic Mini 2S hardware status (`v0.1.0`):**
+> - **Link button single-tap (`Fn`) over USB HID (`0x2ca3:0x4015`):** Verified on real hardware.
+> - **Power button single-tap / double-tap (`Return` / `⌘Z`):** Experimental / under investigation (disabled by default). On real `0x2ca3:0x4015` hardware, Interface 4 Alt 1 opened cleanly using dynamic bulk endpoints and parsed live recording transitions (`code=4`), but `eligibility()` reported `unsafeSettings` (`code=5`), so tapping Power started internal recording without being stopped.
+> - Reports for `0x4115` (4-ch mode) and Power telemetry are welcome in [GitHub Issues](https://github.com/moio-studio/dji-vibe-mic-2s/issues)—please omit serial numbers and other private identifiers from logs.
 
 ## 1. Offline Verification (No Hardware Required)
 

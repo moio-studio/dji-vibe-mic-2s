@@ -8,6 +8,8 @@
   DJI Mic Mini 2S の USB 接続時に、送信機のボタン操作を macOS の任意のショートカットへ割り当てるメニューバーアプリです。
 </p>
 
+<p align="center"><strong><a href="https://github.com/moio-studio/dji-vibe-mic-2s/releases/download/v0.1.0/Vibe-Mic-2S-0.1.0-macOS-arm64-adhoc.zip">v0.1.0 をダウンロード（Apple silicon / アドホック署名）</a></strong> <sub> macOS 26 以降 | <a href="https://github.com/moio-studio/dji-vibe-mic-2s/releases/tag/v0.1.0">リリースノート</a> | <a href="#コード署名と-macos-の権限更新再ビルド時">署名・権限について</a></sub></p>
+
 <p align="center">
   <img src="https://img.shields.io/badge/Vibe_Mic_2S-0.1.0-ef8118" alt="Vibe Mic 2S 0.1.0">
   <img src="https://img.shields.io/badge/macOS-26%2B-26282b" alt="macOS 26 以降">
@@ -24,8 +26,10 @@
 >
 > 各プロジェクトの著作権表示およびライセンス文書は [LICENSE](LICENSE)、[NOTICE.md](NOTICE.md)、`Licenses/` にそのまま保持しています。
 
-> [!WARNING]
-> **実機検証は現在進行中です。** オフラインのユニットテスト、USB ブリッジシミュレーション（`0x4015` / `0x4115` 両対応）、ビルド、UI レンダリングは確認済みですが、DJI Mic Mini 2S 実機での検証はまだ完了していません。`0x4015` / `0x4115` の認識結果、リンクボタン HID `Fn`、電源ボタンのテレメトリ挙動などの検証レポートを [Issues](https://github.com/moio-studio/dji-vibe-mic-2s/issues) で歓迎します。
+> [!NOTE]
+> **実機動作確認状況（v0.1.0）:**
+> - **動作確認済み（DJI Mic Mini 2S / `0x2ca3:0x4015`）:** リンクボタン単押し（`Fn`）は実機で動作を確認済みです。
+> - **検証中（初期設定はオフ）:** 電源ボタン単押し（`Return`）・2 回押し（`⌘Z`）は現在、実機で Interface 4 Alt 1 の接続および録音状態の検知はできるものの、`unsafeSettings` 判定により本体録音が開始されます。原因調査・回避策を検討中です。`0x4015` / `0x4115` の検証レポートは [Issues](https://github.com/moio-studio/dji-vibe-mic-2s/issues) で歓迎します。
 
 <p align="center">
   <img src="docs/images/settings-ja.png" width="800" alt="Vibe Mic 2S の日本語オフラインプレビュー画面。回転可能な送信機モデル、English/日本語/中文切替、3 つのショートカット設定を表示。">
@@ -35,9 +39,9 @@
 
 | 送信機の操作 | 初期ショートカット | 補足 |
 | --- | --- | --- |
-| リンクボタン単押し | `Fn` | USB HID（`0x2ca3:0x4015` / `0x2ca3:0x4115`）経由の基本操作。ボタンを離した時点で送信します。**2 回押しは無線モード（Bluetooth / 受信機）の切替に使用されるため、割り当てません。** |
-| 電源ボタン単押し | `Return` | 任意のトグル設定。`mic3-bridge` 由来のテレメトリを利用（2S 実機確認待ち）。 |
-| 電源ボタン 2 回押し | `⌘Z` | 任意のトグル設定。`mic3-bridge` 由来のテレメトリを利用（2S 実機確認待ち）。 |
+| リンクボタン単押し | `Fn` | **実機確認済み（`0x2ca3:0x4015`、`0x4115` も照合対象）。** 初期設定オン。ボタンを離した時点で送信します。**2 回押しは無線モード（Bluetooth / 受信機）の切替に使用されるため、割り当てません。** |
+| 電源ボタン単押し | `Return` | **検証中（初期設定オフ）。** 現在 2S 実機では本体録音が開始されます（`unsafeSettings` 調査中）。 |
+| 電源ボタン 2 回押し | `⌘Z` | **検証中（初期設定オフ）。** `mic3-bridge` 由来のテレメトリを利用（2S 調査継続中）。 |
 
 - **2 種類の 2S USB PID に対応:** `IOUSBHostDevice` の列挙と `IOHIDManagerSetDeviceMatchingMultiple` の両方で `0x2ca3:0x4015`（2ch）および `0x2ca3:0x4115`（4ch / クアドラフォニックモード）に対応しています。`0x4015` と `0x4115` が同時に接続された場合を含め、受信機は 1 台のみ許可する安全制約を維持します。
 - **USB HID のみでの動作:** 電源ボタンの 2 項目をオフにすると、テレメトリ処理を起動せずリンクボタン単押し `Fn` だけで動作します。Mic 3 のテレメトリ仕様が 2S と異なる場合でも基本操作を利用できます。
@@ -47,7 +51,9 @@
 
 ## ソースからビルドする
 
-動作要件: macOS 26 以降（Xcode Command Line Tools が必要です）。実機検証中のため、配布用ビルドは現時点では公開していません。
+Apple silicon 向け配布アーカイブ: [**Vibe-Mic-2S-0.1.0-macOS-arm64-adhoc.zip**](https://github.com/moio-studio/dji-vibe-mic-2s/releases/download/v0.1.0/Vibe-Mic-2S-0.1.0-macOS-arm64-adhoc.zip)（**アドホック署名**・未公証。[コード署名と macOS の権限](#コード署名と-macos-の権限更新再ビルド時) を参照してください）。
+
+ソースからビルドする場合は macOS 26 以降と Xcode Command Line Tools が必要です。
 
 ```sh
 git clone https://github.com/moio-studio/dji-vibe-mic-2s.git

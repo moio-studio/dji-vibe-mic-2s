@@ -11,7 +11,9 @@ struct BindingChecks {
 
         var bindings = Bindings.load(from: defaults)
         precondition(bindings == Bindings())
-        precondition(TapAction.allCases.allSatisfy(bindings.enabled))
+        precondition(bindings.enabled(.dictate))
+        precondition(!bindings.enabled(.send))
+        precondition(!bindings.enabled(.undo))
         precondition(bindings[.dictate].strokes.map(\.key) == [63, 63])
         precondition(bindings[.send] == Shortcut(36))
         precondition(bindings[.undo] == Shortcut(6, .maskCommand))

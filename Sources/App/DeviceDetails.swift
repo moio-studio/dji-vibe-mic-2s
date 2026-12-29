@@ -79,9 +79,9 @@ struct DeviceDetails: View {
         if model.anyPower {
           Text(
             lang.text(
-              "电源键手势依赖状态遥测（2S 实机验证中）；若关闭两项电源键开关，仅通过 USB HID 使用配对键单击 Fn。内录前请先暂停监听。",
-              "Power gestures depend on status telemetry (2S hardware verification in progress). Turn both power toggles off to use pure USB HID link-button Fn. Pause before recording.",
-              ja: "電源ボタンの操作は状態テレメトリに依存します（2S 実機確認中）。電源ボタンの2項目をオフにすると、USB HID のリンクボタン単押し Fn のみで動作します。録音前に一時停止してください。"
+              "电源键手势为实验性功能（2S 上当前会触发内录，协议适配排查中）。建议默认关闭，仅使用已验证的配对键单击 Fn。内录前请先暂停监听。",
+              "Power gestures are experimental on 2S (currently start internal recording; investigation ongoing). Keep them off to use the hardware-verified Link tap Fn. Pause before recording.",
+              ja: "電源ボタンの操作は検証中です（2S では現在、本体録音が開始されるため原因を調査中）。通常はオフにし、動作確認済みのリンク単押し Fn のみをご利用ください。録音前に一時停止してください。"
             ))
         }
       }

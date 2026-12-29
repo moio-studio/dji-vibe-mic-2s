@@ -41,6 +41,14 @@ extension MenuApp {
     }
     for action in TapAction.allCases {
       checkTriple(action.title(.chinese), action.title(.english), action.title(.japanese))
+      if action.isExperimental {
+        checkTriple(
+          action.experimentalBadge(.chinese)!,
+          action.experimentalBadge(.english)!,
+          action.experimentalBadge(.japanese)!)
+      } else {
+        precondition(action.experimentalBadge(.english) == nil)
+      }
     }
     for status in DeviceStatus.allCases {
       checkTriple(status.text(in: .chinese), status.text(in: .english), status.text(in: .japanese))
