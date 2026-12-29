@@ -39,7 +39,7 @@
 
 | Transmitter gesture | Default shortcut | Notes |
 | --- | --- | --- |
-| Tap Link | `Fn` | **Hardware-verified on `0x2ca3:0x4015`** (`0x4115` also matched). Enabled by default; fires on release over USB HID. **Double-tap Link is intentionally never mapped** because double-pressing it on Mic Mini 2S switches wireless mode (Bluetooth / Receiver). |
+| Tap Link | `Fn` / `Fn ×2` | **Hardware-verified on `0x2ca3:0x4015`** (`0x4115` also matched). Enabled by default; fires on release over USB HID. Click the **`fn ×2`** chip (or tap `Fn` twice in the shortcut recorder) for **macOS built-in Dictation**. **Double-tap Link is intentionally never mapped** because double-pressing it on Mic Mini 2S switches wireless mode (Bluetooth / Receiver). |
 | Tap Power | `Return` | **Experimental (off by default).** Currently starts internal recording on 2S (`unsafeSettings` under investigation). |
 | Double-tap Power | `⌘Z` | **Experimental (off by default).** Uses DUML telemetry inherited from `mic3-bridge` (2S investigation ongoing). |
 

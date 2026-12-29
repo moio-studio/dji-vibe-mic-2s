@@ -112,8 +112,21 @@ extension MenuApp {
     precondition(emitted == [.flagsChanged])
     scheduled?()
     precondition(emitted == [.flagsChanged, .flagsChanged])
+    var doubleEvents: [(CGEventType, Int)] = []
+    var doubleTasks: [(Int, () -> Void)] = []
+    let doubleSeq = Focus.events(for: .fnDouble)
+    precondition(doubleSeq.count == 4 && doubleSeq.allSatisfy { $0.type == .flagsChanged })
+    Focus.post(
+      doubleSeq, for: .fnDouble, emit: { doubleEvents.append(($0.type, Int($0.flags.contains(.maskSecondaryFn) ? 1 : 0))) }
+    ) { delay, step in
+      doubleTasks.append((delay, step))
+    }
+    precondition(doubleEvents.count == 1 && doubleEvents[0].1 == 1)
+    precondition(doubleTasks.map(\.0) == [28, 120, 148])
+    for task in doubleTasks { task.1() }
+    precondition(doubleEvents.map(\.1) == [1, 0, 1, 0])
     print(
-      "PASS focus, modifiers, text roles, secure fields, Return, Fn timing, action routing, expiry, preview isolation"
+      "PASS focus, modifiers, text roles, secure fields, Return, Fn/Double-Fn timing, action routing, expiry, preview isolation"
     )
     checkLanguage()
     if CommandLine.arguments.contains("--render") { render() }

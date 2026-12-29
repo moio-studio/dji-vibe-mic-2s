@@ -176,6 +176,31 @@ struct SettingsView: View {
       .accessibilityIdentifier("preview." + action.rawValue)
       .help(hint)
       .disabled(model.recording)
+      if action == .dictate && on {
+        let next: Shortcut = key.isDoubleFn ? .fnSingle : .fnDouble
+        Button {
+          _ = model.assign(next, to: .dictate)
+        } label: {
+          Text(key.isDoubleFn ? "fn" : "fn ×2")
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(Studio.blue.opacity(0.92))
+            .padding(.horizontal, 7)
+            .frame(height: 22)
+            .background(Studio.blue.opacity(0.12), in: .rect(cornerRadius: 6))
+            .fixedSize()
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, 8)
+        .disabled(model.recording)
+        .accessibilityIdentifier("dictate.toggleDoubleFn")
+        .help(
+          key.isDoubleFn
+            ? lang.text("切换为单击 Fn", "Switch to single Fn tap", ja: "Fn 単押しに切り替える")
+            : lang.text(
+              "切换为连按两次 Fn（macOS 内置听写）",
+              "Switch to Double Fn (macOS built-in Dictation)",
+              ja: "Fn 2回押し（macOS 標準の音声入力）に切り替える"))
+      }
       ShortcutRecorder(
         shortcut: key, language: lang, lit: lit,
         onChange: { model.assign($0, to: action) },

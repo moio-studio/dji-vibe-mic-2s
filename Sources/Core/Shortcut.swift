@@ -3,24 +3,48 @@ import CoreGraphics
 public struct Shortcut: Codable, Hashable, Sendable {
     public let key: CGKeyCode
     public let modifiers: UInt64
+    public let doubleTap: Bool
 
     public static let mask: CGEventFlags = [.maskControl, .maskAlternate, .maskShift, .maskCommand]
     public static let modifierKeys: [(CGKeyCode, CGEventFlags)] = [
         (59, .maskControl), (58, .maskAlternate), (56, .maskShift), (55, .maskCommand),
         (62, .maskControl), (61, .maskAlternate), (60, .maskShift), (54, .maskCommand), (63, .maskSecondaryFn),
     ]
+    public static let fnSingle = Shortcut(63)
+    public static let fnDouble = Shortcut(63, doubleTap: true)
 
-    public init(_ key: CGKeyCode, _ flags: CGEventFlags = []) {
+    private enum CodingKeys: String, CodingKey {
+        case key, modifiers, doubleTap
+    }
+
+    public init(_ key: CGKeyCode, _ flags: CGEventFlags = [], doubleTap: Bool = false) {
         self.key = key
         modifiers = flags.intersection(Self.mask).rawValue
+        self.doubleTap = doubleTap
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        key = try container.decode(CGKeyCode.self, forKey: .key)
+        modifiers = try container.decode(UInt64.self, forKey: .modifiers)
+        doubleTap = try container.decodeIfPresent(Bool.self, forKey: .doubleTap) ?? false
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(key, forKey: .key)
+        try container.encode(modifiers, forKey: .modifiers)
+        if doubleTap { try container.encode(true, forKey: .doubleTap) }
     }
 
     public var flags: CGEventFlags { CGEventFlags(rawValue: modifiers) }
     public var standalone: CGEventFlags? { Self.modifierKeys.first { $0.0 == key }?.1 }
+    public var isFn: Bool { key == 63 && flags.isEmpty }
+    public var isDoubleFn: Bool { isFn && doubleTap }
 
     public static func standard(_ gesture: TapAction) -> Shortcut {
         switch gesture {
-        case .dictate: Shortcut(63)  // Fn
+        case .dictate: .fnSingle  // Fn
         case .send: Shortcut(36)  // Return
         case .undo: Shortcut(6, .maskCommand)  // Z
         }
@@ -28,6 +52,7 @@ public struct Shortcut: Codable, Hashable, Sendable {
 
     public var valid: Bool {
         guard key < 128, key != 57, flags.isSubset(of: Self.mask) else { return false }
+        if doubleTap { return key == 63 && flags.isEmpty }
         if standalone != nil { return flags.isEmpty }
         // Literal characters must not leak into the editor by a stray unmodified tap.
         let special: Set<UInt16> = [
@@ -49,10 +74,11 @@ public struct Shortcut: Codable, Hashable, Sendable {
     public var strokes: [Stroke] {
         guard valid else { return [] }
         if let standalone {
-            return [
+            let single = [
                 Stroke(key: key, pressed: true, flags: standalone, modifier: true),
                 Stroke(key: key, pressed: false, flags: [], modifier: true),
             ]
+            return doubleTap ? single + single : single
         }
         let chord = Self.modifierKeys.prefix(4).filter { flags.contains($0.1) }
         var pressed: CGEventFlags = []

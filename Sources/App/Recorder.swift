@@ -33,7 +33,8 @@ struct ShortcutRecorder: NSViewRepresentable {
         private var monitor: Any?
         private var candidate: UInt16?
         private var fnHeld = false
-        private enum Issue { case fnOnly, missingModifier, conflict }
+        private var pendingFn: DispatchWorkItem?
+        private enum Issue { case fnOnly, missingModifier, conflict, tapFnAgain }
         private var issue: Issue?
         override var acceptsFirstResponder: Bool { true }
         override var intrinsicContentSize: NSSize { NSSize(width: 112, height: 32) }
@@ -96,6 +97,7 @@ struct ShortcutRecorder: NSViewRepresentable {
                     case .fnOnly: language.text("单独按 Fn", "Use Fn alone", ja: "Fn キーのみ")
                     case .missingModifier: language.text("请加修饰键", "Add a modifier", ja: "修飾キーを追加")
                     case .conflict: language.text("快捷键已占用", "Already in use", ja: "使用中です")
+                    case .tapFnAgain: language.text("可再按一次 Fn", "Tap Fn again…", ja: "もう一度 Fn…")
                     case nil: language.text("按下快捷键…", "Press keys…", ja: "キーを入力…")
                     }
                 setAccessibilityLabel(title)
@@ -160,6 +162,8 @@ struct ShortcutRecorder: NSViewRepresentable {
             guard let monitor else { return }
             NSEvent.removeMonitor(monitor)
             NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: nil)
+            pendingFn?.cancel()
+            pendingFn = nil
             self.monitor = nil
             candidate = nil
             fnHeld = false
@@ -175,6 +179,8 @@ struct ShortcutRecorder: NSViewRepresentable {
             let flags = CGEventFlags(rawValue: UInt64(event.modifierFlags.rawValue))
             let key = event.keyCode
             if event.type == .keyDown {
+                pendingFn?.cancel()
+                pendingFn = nil
                 candidate = nil
                 guard !event.isARepeat else { return }
                 if key == 53 && flags.intersection(Shortcut.mask).isEmpty {
@@ -194,11 +200,35 @@ struct ShortcutRecorder: NSViewRepresentable {
                     candidate = active == modifier ? key : nil
                 } else if candidate == key && active.isEmpty {
                     candidate = nil
-                    commit(Shortcut(key))
+                    if modifier == .maskSecondaryFn {
+                        if let work = pendingFn {
+                            work.cancel()
+                            pendingFn = nil
+                            commit(.fnDouble)
+                        } else {
+                            issue = .tapFnAgain
+                            updateLabel()
+                            let work = DispatchWorkItem { [weak self] in
+                                guard let self, self.monitor != nil else { return }
+                                self.pendingFn = nil
+                                self.commit(.fnSingle)
+                            }
+                            pendingFn = work
+                            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(340), execute: work)
+                        }
+                    } else {
+                        pendingFn?.cancel()
+                        pendingFn = nil
+                        commit(Shortcut(key))
+                    }
                 } else {
+                    pendingFn?.cancel()
+                    pendingFn = nil
                     candidate = nil
                 }
             } else {
+                pendingFn?.cancel()
+                pendingFn = nil
                 candidate = nil
             }
         }

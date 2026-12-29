@@ -195,6 +195,7 @@ extension Shortcut {
   func caption(_ language: AppLanguage) -> String {
     switch self {
     case .standard(.dictate): language.text("地球键", "Globe", ja: "地球儀キー")
+    case .fnDouble: language.text("连按两次听写", "Dictation", ja: "音声入力")
     case .standard(.send): language.text("回车", "Return", ja: "リターン")
     case .standard(.undo): language.text("撤销", "Undo", ja: "取り消し")
     default: language.text("自定义", "Custom", ja: "カスタム")

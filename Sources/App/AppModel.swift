@@ -230,7 +230,8 @@ final class AppModel: ObservableObject {
   private func target(_ action: TapAction, at time: Int) -> (focus: Focus?, reason: FocusBlockReason) {
     guard active, !inMenu, bindings.enabled(action), time >= nextSend else { return (nil, .noFocus) }
     let key = bindings[action]
-    return Focus.locate(since: time, forFn: key == Shortcut(63), forReturn: key == Shortcut(36))
+    let isReturn = key == Shortcut(36)
+    return Focus.locate(since: time, forFn: key.isFn, forReturn: isReturn, requireElement: isReturn)
   }
 
   private func post(_ action: TapAction, to focus: Focus?, blockReason: FocusBlockReason = .noFocus) {
@@ -242,7 +243,11 @@ final class AppModel: ObservableObject {
       mic2sLog.notice("Button detected (\(action.rawValue, privacy: .public)), key skipped: \(String(describing: reason), privacy: .public)")
       return
     }
-    if key == Shortcut(63) { nextSend = uptimeMS() + 25 }
+    if key.isDoubleFn {
+      nextSend = uptimeMS() + 165
+    } else if key.isFn {
+      nextSend = uptimeMS() + 25
+    }
     didSend(action, key: key)
   }
 

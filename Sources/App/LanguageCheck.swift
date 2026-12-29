@@ -39,6 +39,14 @@ extension MenuApp {
         shortcut.spoken(in: .english),
         shortcut.spoken(in: .japanese))
     }
+    checkTriple(
+      Shortcut.fnDouble.spoken(in: .chinese),
+      Shortcut.fnDouble.spoken(in: .english),
+      Shortcut.fnDouble.spoken(in: .japanese))
+    checkTriple(
+      Shortcut.fnDouble.caption(.chinese),
+      Shortcut.fnDouble.caption(.english),
+      Shortcut.fnDouble.caption(.japanese))
     for action in TapAction.allCases {
       checkTriple(action.title(.chinese), action.title(.english), action.title(.japanese))
       if action.isExperimental {
