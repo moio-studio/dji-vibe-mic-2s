@@ -96,9 +96,6 @@ enum FocusBlockReason: Equatable {
 
 struct Focus {
   let pid: pid_t
-  private let window: AXUIElement?
-  private let element: AXUIElement?
-  private var globalFn: Bool { window == nil && element == nil }
 
   // Counts and elapsed time only. No key codes or mouse coordinates.
   // This also catches edits inside one shared accessibility element.
@@ -188,53 +185,40 @@ struct Focus {
     }
   }
 
-  static func current(
-    since arrival: Int? = nil, forFn: Bool = false, forReturn: Bool = false,
-    requireElement: Bool = true
-  ) -> Focus? {
-    locate(since: arrival, forFn: forFn, forReturn: forReturn, requireElement: requireElement).focus
+  static func current(since arrival: Int? = nil, forFn: Bool = false) -> Focus? {
+    locate(since: arrival, forFn: forFn).focus
   }
 
-  static func locate(
-    since arrival: Int? = nil, forFn: Bool = false, forReturn: Bool = false,
-    requireElement: Bool = true
-  ) -> (focus: Focus?, reason: FocusBlockReason) {
-    let started = uptimeMS()
+  /// Unified safety rule for all configured shortcuts: require Accessibility,
+  /// no secure input, a frontmost app other than Vibe Mic 2S, no held physical
+  /// modifiers, and no concurrent user input.
+  static func locate(since arrival: Int? = nil, forFn: Bool = false)
+    -> (focus: Focus?, reason: FocusBlockReason)
+  {
     guard allowed else {
-      if forFn { mic2sLog.notice("Fn blocked: accessibility denied") }
+      mic2sLog.notice("Shortcut blocked: accessibility denied")
       return (nil, .accessDenied)
     }
     guard !IsSecureEventInputEnabled() else {
-      if forFn { mic2sLog.notice("Fn blocked: secure input enabled") }
+      mic2sLog.notice("Shortcut blocked: secure input enabled")
       return (nil, .secureInput)
     }
     guard let app = NSWorkspace.shared.frontmostApplication, !app.isTerminated else {
-      if forFn { mic2sLog.notice("Fn blocked: no frontmost app") }
+      mic2sLog.notice("Shortcut blocked: no frontmost app")
       return (nil, .noFocus)
     }
     guard app.processIdentifier != getpid() else {
-      if forFn { mic2sLog.notice("Fn blocked: Vibe Mic 2S is focused") }
+      mic2sLog.notice("Shortcut blocked: Vibe Mic 2S is focused")
       return (nil, .selfFocused)
     }
     let combined = CGEventSource.flagsState(.combinedSessionState)
     let hardware = CGEventSource.flagsState(.hidSystemState)
-    let ordinary = modifiersPermit(
+    let permitted = modifiersPermit(
       combined, standaloneFn: forFn && CGPreflightPostEventAccess(),
       hardware: hardware,
       age: { CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0) })
-    // Dictation may also leave CGEventSource.keyState(.hidSystemState, 55) set.
-    // Only the sided NX_DEVICE bits distinguished that state from the keyboard.
-    let held = forReturn && combined.union(hardware).rawValue & 0x207f != 0
-    let special =
-      !ordinary
-      && residualCommand(
-        combined, hardware, forReturn: forReturn,
-        commandDown: held,
-        quietFor: [CGEventType.flagsChanged, .keyDown, .keyUp].map {
-          CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0)
-        }.min() ?? 0)
-    guard !held, ordinary || special else {
-      mic2sLog.notice("Blocked modifier, command held: \(held,privacy:.public)")
+    guard permitted else {
+      mic2sLog.notice("Shortcut blocked: modifier held")
       return (nil, .modifierHeld)
     }
     let stamp = activity()
@@ -245,67 +229,10 @@ struct Focus {
           CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0)
         })
     {
-      if forFn { mic2sLog.notice("Fn blocked: concurrent input") }
+      mic2sLog.notice("Shortcut blocked: concurrent input")
       return (nil, .concurrentInput)
     }
-    // A global Fn tap has no text target. Only skip querying the editor
-    // when macOS specifically authorizes event posting. Keep all other
-    // shortcuts on the original window + focused-element checks.
-    if forFn && CGPreflightPostEventAccess() {
-      return (Focus(pid: app.processIdentifier, window: nil, element: nil, inputStamp: stamp), .none)
-    }
-    let target = AXUIElementCreateApplication(app.processIdentifier)
-    AXUIElementSetMessagingTimeout(target, forReturn ? 0.15 : 0.12)
-    var trustworthy = true
-    func identity(_ name: String) -> AXUIElement? {
-      var ref: CFTypeRef?
-      let code = AXUIElementCopyAttributeValue(target, name as CFString, &ref)
-      if code == .apiDisabled || code == .cannotComplete || code == .invalidUIElement {
-        trustworthy = false
-      }
-      guard code == .success, let ref, CFGetTypeID(ref) == AXUIElementGetTypeID() else {
-        return nil
-      }
-      return (ref as! AXUIElement)
-    }
-    let window = identity(kAXFocusedWindowAttribute)
-    let element = identity(kAXFocusedUIElementAttribute)
-    let budget = forReturn ? 250 : 220
-    let alive = stamp == activity()
-      && uptimeMS() - started < budget
-      && NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier
-    guard alive else {
-      mic2sLog.notice("Focus check expired or input changed (elapsed=\(uptimeMS() - started, privacy: .public)ms)")
-      return (nil, .concurrentInput)
-    }
-    // Allow ordinary shortcuts (including Return and Cmd+Z) in apps whose
-    // Accessibility tree is slow or omits kAXFocusedUIElementAttribute (Electron,
-    // Chromium, Orca, canvas views), as long as the frontmost app, window, and
-    // input stamp stay stable. Residual-command Return still requires a verified
-    // non-secure text element.
-    if requireElement || special {
-      guard trustworthy, let window, let element else {
-        mic2sLog.notice("No stable input focus (return=\(forReturn, privacy: .public), special=\(special, privacy: .public), trust=\(trustworthy, privacy: .public), win=\(window != nil, privacy: .public), el=\(element != nil, privacy: .public))")
-        return (nil, .noFocus)
-      }
-      if special {
-        var role: CFTypeRef?
-        var subrole: CFTypeRef?
-        let rc = AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &role)
-        let subrc = AXUIElementCopyAttributeValue(element, kAXSubroleAttribute as CFString, &subrole)
-        guard rc == .success,
-          supportsReturn(role: role as? String, subrole: subrole as? String, subroleStatus: subrc),
-          !IsSecureEventInputEnabled(), activity() == stamp, uptimeMS() - started < budget,
-          NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier
-        else {
-          mic2sLog.notice("Residual command outside verified text field")
-          return (nil, .noFocus)
-        }
-        mic2sLog.notice("Text input: isolated Return")
-      }
-    }
-    return (Focus(pid: app.processIdentifier, window: window, element: element, inputStamp: stamp), .none)
-
+    return (Focus(pid: app.processIdentifier, inputStamp: stamp), .none)
   }
 
   /// Construct the entire chord before posting anything, including releases.
@@ -355,24 +282,18 @@ struct Focus {
   }
 
   func send(_ shortcut: Shortcut) -> Bool {
-    let started = uptimeMS()
-    let isReturn = shortcut == Shortcut(36)
     let isFn = shortcut.isFn
-    guard !globalFn || isFn,
-      let end = Self.current(
-        forFn: globalFn, forReturn: isReturn, requireElement: false),
-      pid == end.pid, inputStamp == end.inputStamp,
-      (window == nil || end.window == nil || window == end.window),
-      (element == nil || end.element == nil || element == end.element)
+    guard let end = Self.current(forFn: isFn),
+      pid == end.pid, inputStamp == end.inputStamp
     else { return false }
     let isolate =
-      globalFn && isFn
+      isFn
       && !CGEventSource.flagsState(.combinedSessionState).intersection(Shortcut.mask).isEmpty
     let sequence = Self.events(for: shortcut, isolate: isolate)
     if isolate { mic2sLog.notice("Isolated standalone Fn") }
     guard !sequence.isEmpty, Self.activity() == inputStamp,
       NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
-      !IsSecureEventInputEnabled(), uptimeMS() - started < (isReturn ? 250 : 220)
+      !IsSecureEventInputEnabled()
     else { return false }
     Self.post(sequence, for: shortcut, emit: { $0.post(tap: .cghidEventTap) }) { delay, step in
       DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(delay)) {
