@@ -145,20 +145,9 @@ struct SettingsView: View {
             .padding(.trailing, 16)
             .foregroundStyle(lit ? Studio.blue : Color(white: 0.86))
           VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 6) {
-              Text(title).font(.system(size: 15, weight: .medium))
-                .foregroundStyle(lit ? Studio.blue : Studio.white)
-              if let badge = action.experimentalBadge(lang) {
-                Text(badge)
-                  .font(.system(size: 10, weight: .semibold))
-                  .foregroundStyle(Studio.amber)
-                  .padding(.horizontal, 5)
-                  .padding(.vertical, 1.5)
-                  .background(Studio.amber.opacity(0.14), in: .rect(cornerRadius: 4))
-                  .fixedSize()
-              }
-            }
-            .frame(height: 21)
+            Text(title).font(.system(size: 15, weight: .medium))
+              .foregroundStyle(lit ? Studio.blue : Studio.white)
+              .frame(height: 21)
             Text(on ? key.caption(lang) : lang.text("已关闭", "Off", ja: "オフ"))
               .font(.system(size: 12))
               .foregroundStyle(lit ? Studio.blue : Studio.silver)

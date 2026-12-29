@@ -79,9 +79,9 @@ struct DeviceDetails: View {
         if model.anyPower {
           Text(
             lang.text(
-              "电源键手势为实验性功能（2S 上当前会触发内录，协议适配排查中）。建议默认关闭，仅使用已验证的配对键单击 Fn。内录前请先暂停监听。",
-              "Power gestures are experimental on 2S (currently start internal recording; investigation ongoing). Keep them off to use the hardware-verified Link tap Fn. Pause before recording.",
-              ja: "電源ボタンの操作は検証中です（2S では現在、本体録音が開始されるため原因を調査中）。通常はオフにし、動作確認済みのリンク単押し Fn のみをご利用ください。録音前に一時停止してください。"
+              "内录前请先暂停监听。单击电源键会短暂开始内录并自动停录（可能留下短录音）；双击电源键会自动还原降噪状态。无需关闭发射器上的循环录音或自动录音。",
+              "Pause listening before making a recording you want to keep. Tapping Power briefly starts recording and stops it automatically (may leave a short clip); double-tapping restores noise reduction. Loop and auto-recording can remain enabled on the transmitter.",
+              ja: "録音を残したい場合は事前に一時停止してください。電源ボタン単押しは一時的に録音を開始してから自動停止します（短い録音ファイルが残る場合があります）。2回押しはノイズキャンセリングを自動で元に戻します。ループ録音や自動録音はオンのままで構いません。"
             ))
         }
       }

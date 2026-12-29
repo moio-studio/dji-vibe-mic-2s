@@ -11,9 +11,7 @@ struct BindingChecks {
 
         var bindings = Bindings.load(from: defaults)
         precondition(bindings == Bindings())
-        precondition(bindings.enabled(.dictate))
-        precondition(!bindings.enabled(.send))
-        precondition(!bindings.enabled(.undo))
+        precondition(TapAction.allCases.allSatisfy(bindings.enabled))
         precondition(bindings[.dictate].strokes.map(\.key) == [63, 63])
         precondition(Shortcut.fnDouble.valid && Shortcut.fnDouble.isDoubleFn && Shortcut.fnDouble.isFn)
         precondition(Shortcut.fnDouble.strokes.map(\.key) == [63, 63, 63, 63])

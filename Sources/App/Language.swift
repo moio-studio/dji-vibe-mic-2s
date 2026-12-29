@@ -107,12 +107,6 @@ extension TapAction {
     }
   }
 
-  var isExperimental: Bool { self != .dictate }
-
-  func experimentalBadge(_ language: AppLanguage) -> String? {
-    isExperimental ? language.text("实验中", "Experimental", ja: "検証中") : nil
-  }
-
   func compactTitle(_ language: AppLanguage) -> String {
     switch self {
     case .dictate: language.text("配对键单击", "Link tap", ja: "リンク単押し")

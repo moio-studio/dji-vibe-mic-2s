@@ -12,7 +12,7 @@ public struct Bindings: Equatable, Sendable {
 
     private static let storageKey = "bindings.v1"
     private var entries = Dictionary(uniqueKeysWithValues: TapAction.allCases.map {
-        ($0.rawValue, Entry(shortcut: .standard($0), enabled: $0 == .dictate))
+        ($0.rawValue, Entry(shortcut: .standard($0), enabled: true))
     })
 
     public init() {}
