@@ -106,6 +106,82 @@ extension TapAction {
     case .undo: language.text("双击电源键", "Double-tap Power", ja: "電源ボタン2回押し")
     }
   }
+
+  func compactTitle(_ language: AppLanguage) -> String {
+    switch self {
+    case .dictate: language.text("配对键单击", "Link tap", ja: "リンク単押し")
+    case .send: language.text("电源键单击", "Power tap", ja: "電源単押し")
+    case .undo: language.text("电源键双击", "Power 2×", ja: "電源2回押し")
+    }
+  }
+}
+
+enum PressOutcome: Equatable {
+  case sent(Shortcut)
+  case skipped(FocusBlockReason)
+  case unconfirmed
+}
+
+struct LivePress: Equatable {
+  let action: TapAction
+  let outcome: PressOutcome
+  let timestamp: Date
+
+  private static let clock: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.dateFormat = "HH:mm:ss"
+    return formatter
+  }()
+
+  var wasSent: Bool {
+    if case .sent = outcome { return true }
+    return false
+  }
+
+  func text(in language: AppLanguage) -> String {
+    let label = action.compactTitle(language)
+    let time = Self.clock.string(from: timestamp)
+    switch outcome {
+    case .sent(let key):
+      let keys = key.keycaps(in: language).joined()
+      return "\(label) → \(keys) • \(time)"
+    case .skipped(.selfFocused):
+      return language.text(
+        "\(label)已检测 • 切到其他应用后发送 • \(time)",
+        "\(label) detected • focus another app to send • \(time)",
+        ja: "\(label)を検知 • 他アプリ選択時に送信 • \(time)")
+    case .skipped(.secureInput):
+      return language.text(
+        "\(label)已检测 • 安全输入中已跳过 • \(time)",
+        "\(label) detected • skipped in secure input • \(time)",
+        ja: "\(label)を検知 • 安全入力のためスキップ • \(time)")
+    case .skipped(.modifierHeld):
+      return language.text(
+        "\(label)已检测 • 按住修饰键已跳过 • \(time)",
+        "\(label) detected • skipped while modifier held • \(time)",
+        ja: "\(label)を検知 • 修飾キー押下中のためスキップ • \(time)")
+    case .skipped(.accessDenied):
+      return language.text(
+        "\(label)已检测 • 缺少辅助功能权限 • \(time)",
+        "\(label) detected • Accessibility required • \(time)",
+        ja: "\(label)を検知 • アクセシビリティ権限が必要 • \(time)")
+    case .skipped(.concurrentInput):
+      return language.text(
+        "\(label)已检测 • 输入冲突已跳过 • \(time)",
+        "\(label) detected • skipped during typing • \(time)",
+        ja: "\(label)を検知 • 入力競合のためスキップ • \(time)")
+    case .skipped(.noFocus), .skipped(.none):
+      return language.text(
+        "\(label)已检测 • 无输入焦点已跳过 • \(time)",
+        "\(label) detected • no text focus • \(time)",
+        ja: "\(label)を検知 • 入力フォーカスなし • \(time)")
+    case .unconfirmed:
+      return language.text(
+        "\(label)未确认 • 已跳过 • \(time)",
+        "\(label) unconfirmed • skipped • \(time)",
+        ja: "\(label)未確認 • スキップ • \(time)")
+    }
+  }
 }
 
 extension Shortcut {

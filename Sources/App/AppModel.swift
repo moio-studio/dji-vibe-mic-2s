@@ -16,6 +16,8 @@ final class AppModel: ObservableObject {
   @Published private(set) var language: AppLanguage
   @Published private(set) var lastTrigger: TapAction?
   @Published private(set) var triggerCount: UInt = 0
+  @Published private(set) var detectCount: UInt = 0
+  @Published private(set) var lastPress: LivePress?
   @Published private(set) var receiverState: DeviceStatus = .idle
   @Published private(set) var powerState: DeviceStatus = .idle
   @Published private var event: LastEvent = .none
@@ -29,11 +31,14 @@ final class AppModel: ObservableObject {
   private var sleeping = false
   private var shuttingDown = false
   private var inMenu = false
-  private var pending: (TapAction, Focus)?
+  private var pending: (action: TapAction, focus: Focus?, reason: FocusBlockReason)?
   private var nextSend = 0
   private let loop = PowerLoop()
   private lazy var hid = Receiver(
-    status: { [weak self] in self?.receiverState = $0 },
+    status: { [weak self] status in
+      self?.receiverState = status
+      mic2sLog.notice("HID receiver state: \(String(describing: status), privacy: .public)")
+    },
     tap: { [weak self] in self?.pair() })
   static let previousIDs: Set<String> = Instance.conflictingIDs
 
@@ -200,50 +205,69 @@ final class AppModel: ObservableObject {
   }
 
   func updatePower(_ status: Int32) {
+    let next: DeviceStatus
     switch Int(status) {
-    case Ready: powerState = .connected
-    case Busy: powerState = .recording
-    case Unsafe: powerState = .unsafeSettings
-    case NoSpace: powerState = .full
-    case WrongDevice: powerState = .wrongDevice
+    case Ready: next = .connected
+    case Busy: next = .recording
+    case Unsafe: next = .unsafeSettings
+    case NoSpace: next = .full
+    case WrongDevice: next = .wrongDevice
     case HardwareError:
       running = false
       reconnect()
       powerState = .restoreFailed
       event = .checkTransmitter
-    default: powerState = .waitingForTransmitter
+      mic2sLog.notice("Power telemetry state: restoreFailed (code=\(status, privacy: .public))")
+      return
+    default: next = .waitingForTransmitter
     }
+    if powerState != next {
+      mic2sLog.notice("Power telemetry state: \(String(describing: next), privacy: .public) (code=\(status, privacy: .public))")
+    }
+    powerState = next
   }
 
-  private func target(_ action: TapAction, at time: Int) -> Focus? {
-    guard active, !inMenu, bindings.enabled(action), time >= nextSend else { return nil }
+  private func target(_ action: TapAction, at time: Int) -> (focus: Focus?, reason: FocusBlockReason) {
+    guard active, !inMenu, bindings.enabled(action), time >= nextSend else { return (nil, .noFocus) }
     let key = bindings[action]
-    return Focus.current(since: time, forFn: key == Shortcut(63), forReturn: key == Shortcut(36))
+    return Focus.locate(since: time, forFn: key == Shortcut(63), forReturn: key == Shortcut(36))
   }
 
-  private func post(_ action: TapAction, to focus: Focus?) {
+  private func post(_ action: TapAction, to focus: Focus?, blockReason: FocusBlockReason = .noFocus) {
     let key = bindings[action]
-    guard active, !inMenu, uptimeMS() >= nextSend, focus?.send(key) == true else {
+    guard active, !inMenu, uptimeMS() >= nextSend, let focus, focus.send(key) else {
+      let reason: FocusBlockReason = focus != nil ? .concurrentInput : blockReason
+      didDetect(action, outcome: .skipped(reason))
       event = .inputChanged
+      mic2sLog.notice("Button detected (\(action.rawValue, privacy: .public)), key skipped: \(String(describing: reason), privacy: .public)")
       return
     }
     if key == Shortcut(63) { nextSend = uptimeMS() + 25 }
     didSend(action, key: key)
   }
 
+  private func didDetect(_ action: TapAction, outcome: PressOutcome) {
+    lastPress = LivePress(action: action, outcome: outcome, timestamp: Date())
+    lastTrigger = action
+    detectCount &+= 1
+  }
+
   func didSend(_ action: TapAction, key: Shortcut) {
     event = .sent(key)
-    lastTrigger = action
+    didDetect(action, outcome: .sent(key))
     triggerCount &+= 1
+    mic2sLog.notice("Button detected (\(action.rawValue, privacy: .public)), sent keycode=\(key.key, privacy: .public)")
   }
 
   private func pair() {
     pending = nil
-    post(.dictate, to: target(.dictate, at: uptimeMS()))
+    let hit = target(.dictate, at: uptimeMS())
+    post(.dictate, to: hit.focus, blockReason: hit.reason)
   }
 
   func capture(_ action: TapAction, at stamp: Int) {
-    pending = target(action, at: stamp).map { (action, $0) }
+    let hit = target(action, at: stamp)
+    pending = (action, hit.focus, hit.reason)
   }
 
   func finish(_ action: TapAction, at stamp: Int, result: Int32) {
@@ -251,9 +275,14 @@ final class AppModel: ObservableObject {
     guard
       PowerDecision.mayPost(result: result, elapsed: uptimeMS() - stamp, active: active && !inMenu)
     else {
+      didDetect(action, outcome: .unconfirmed)
       event = .skipped
       return
     }
-    post(action, to: pending?.0 == action ? pending?.1 : nil)
+    if let pending, pending.action == action {
+      post(action, to: pending.focus, blockReason: pending.reason)
+    } else {
+      post(action, to: nil, blockReason: .noFocus)
+    }
   }
 }

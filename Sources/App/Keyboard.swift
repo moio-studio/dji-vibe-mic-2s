@@ -81,6 +81,16 @@ extension Shortcut {
 
 /// This only holds object identities for one gesture. No value, selected text,
 /// screen contents or clipboard is requested from any application.
+enum FocusBlockReason: Equatable {
+  case none
+  case selfFocused
+  case secureInput
+  case modifierHeld
+  case accessDenied
+  case concurrentInput
+  case noFocus
+}
+
 struct Focus {
   let pid: pid_t
   private let window: AXUIElement?
@@ -178,13 +188,28 @@ struct Focus {
   static func current(since arrival: Int? = nil, forFn: Bool = false, forReturn: Bool = false)
     -> Focus?
   {
+    locate(since: arrival, forFn: forFn, forReturn: forReturn).focus
+  }
+
+  static func locate(since arrival: Int? = nil, forFn: Bool = false, forReturn: Bool = false)
+    -> (focus: Focus?, reason: FocusBlockReason)
+  {
     let started = uptimeMS()
-    guard allowed, !IsSecureEventInputEnabled(),
-      let app = NSWorkspace.shared.frontmostApplication,
-      app.processIdentifier != getpid(), !app.isTerminated
-    else {
-      if forFn { mic2sLog.notice("Fn blocked: access or unavailable target") }
-      return nil
+    guard allowed else {
+      if forFn { mic2sLog.notice("Fn blocked: accessibility denied") }
+      return (nil, .accessDenied)
+    }
+    guard !IsSecureEventInputEnabled() else {
+      if forFn { mic2sLog.notice("Fn blocked: secure input enabled") }
+      return (nil, .secureInput)
+    }
+    guard let app = NSWorkspace.shared.frontmostApplication, !app.isTerminated else {
+      if forFn { mic2sLog.notice("Fn blocked: no frontmost app") }
+      return (nil, .noFocus)
+    }
+    guard app.processIdentifier != getpid() else {
+      if forFn { mic2sLog.notice("Fn blocked: Vibe Mic 2S is focused") }
+      return (nil, .selfFocused)
     }
     let combined = CGEventSource.flagsState(.combinedSessionState)
     let hardware = CGEventSource.flagsState(.hidSystemState)
@@ -205,7 +230,7 @@ struct Focus {
         }.min() ?? 0)
     guard !held, ordinary || special else {
       mic2sLog.notice("Blocked modifier, command held: \(held,privacy:.public)")
-      return nil
+      return (nil, .modifierHeld)
     }
     let stamp = activity()
     if let arrival,
@@ -216,13 +241,13 @@ struct Focus {
         })
     {
       if forFn { mic2sLog.notice("Fn blocked: concurrent input") }
-      return nil
+      return (nil, .concurrentInput)
     }
     // A global Fn tap has no text target. Only skip querying the editor
     // when macOS specifically authorizes event posting. Keep all other
     // shortcuts on the original window + focused-element checks.
     if forFn && CGPreflightPostEventAccess() {
-      return Focus(pid: app.processIdentifier, window: nil, element: nil, inputStamp: stamp)
+      return (Focus(pid: app.processIdentifier, window: nil, element: nil, inputStamp: stamp), .none)
     }
     let target = AXUIElementCreateApplication(app.processIdentifier)
     AXUIElementSetMessagingTimeout(target, forReturn ? 0.115 : 0.04)
@@ -245,7 +270,7 @@ struct Focus {
       NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier
     else {
       mic2sLog.notice("No stable input focus")
-      return nil
+      return (nil, .noFocus)
     }
     if special {
       var role: CFTypeRef?
@@ -258,11 +283,11 @@ struct Focus {
         NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier
       else {
         mic2sLog.notice("Residual command outside verified text field")
-        return nil
+        return (nil, .noFocus)
       }
       mic2sLog.notice("Text input: isolated Return")
     }
-    return Focus(pid: app.processIdentifier, window: window, element: element, inputStamp: stamp)
+    return (Focus(pid: app.processIdentifier, window: window, element: element, inputStamp: stamp), .none)
   }
 
   /// Construct the entire chord before posting anything, including releases.

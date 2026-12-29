@@ -28,9 +28,11 @@ struct SettingsView: View {
               }
           }
         }
-        .padding(.top, 27)
+        .padding(.top, 22)
+        liveFeedbackBar
+          .padding(.top, 10)
         Spacer(minLength: 0)
-        footer.frame(height: 40).padding(.bottom, 29)
+        footer.frame(height: 40).padding(.bottom, 26)
       }
       .padding(.horizontal, 32)
     }
@@ -39,7 +41,7 @@ struct SettingsView: View {
     .foregroundStyle(Studio.white)
     .preferredColorScheme(.dark)
     .environment(\.colorScheme, .dark)
-    .onChange(of: model.triggerCount) {
+    .onChange(of: model.detectCount) {
       guard let action = model.lastTrigger else { return }
       feedback.play([action], reduced: reduced)
     }
@@ -60,7 +62,7 @@ struct SettingsView: View {
           Studio.ink,
         ], center: UnitPoint(x: 0.45, y: 0.54), startRadius: 0, endRadius: 300)
       TransmitterView(
-        feedback: feedback, language: lang, connected: model.powerConnected)
+        feedback: feedback, language: lang, connected: model.receiverConnected || model.powerConnected)
       VStack(alignment: .leading, spacing: 4) {
         Text(verbatim: "Vibe Mic 2S").font(.system(size: 26, weight: .semibold))
           .frame(height: 30)
@@ -80,6 +82,23 @@ struct SettingsView: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier("device.status")
         .help(lang.text("查看设备和权限", "Show device and permissions", ja: "デバイスと権限を表示"))
+        if model.running && model.needsHID && model.anyPower && model.receiverConnected != model.powerConnected {
+          let detail = model.receiverConnected
+            ? lang.text(
+              "配对键已就绪 • 电源: ",
+              "Link ready • Power: ",
+              ja: "リンク接続済 • 電源: ") + model.power
+            : lang.text(
+              "电源已就绪 • 接收器: ",
+              "Power ready • Link: ",
+              ja: "電源接続済 • リンク: ") + model.receiver
+          Text(detail)
+            .font(.system(size: 11))
+            .foregroundStyle(Color(white: 0.58))
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 2)
+        }
       }
       .frame(width: 260, alignment: .leading)
       .padding(.leading, 28).padding(.top, 51)
@@ -174,6 +193,48 @@ struct SettingsView: View {
         feedback.hover = nil
       }
     }
+  }
+
+  private var liveFeedbackBar: some View {
+    let dotColor: Color
+    let message: String
+    if let press = model.lastPress {
+      dotColor = press.wasSent ? Studio.green : Studio.amber
+      message = press.text(in: lang)
+    } else if model.preview {
+      dotColor = Studio.blue.opacity(0.6)
+      message = lang.text(
+        "点按模型按键或点击演示预览反馈",
+        "Click a button on the model or Play demo",
+        ja: "モデルのボタンまたはデモ再生で動作確認")
+    } else if model.running {
+      dotColor = (model.receiverConnected || model.powerConnected) ? Studio.blue : Studio.amber
+      message = lang.text(
+        "等待实机按键… 按下后模型会高亮",
+        "Waiting for a press… buttons flash live",
+        ja: "実機のボタン入力を待機中… 押すと反応します")
+    } else {
+      dotColor = Color(white: 0.36)
+      message = lang.text(
+        "开始监听后，此处显示最近一次实机按键",
+        "Start listening to see live button presses",
+        ja: "開始すると直前の実機入力をここに表示します")
+    }
+    return HStack(spacing: 8) {
+      Circle()
+        .fill(dotColor)
+        .frame(width: 6, height: 6)
+      Text(message)
+        .font(.system(size: 11.5, weight: .medium))
+        .foregroundStyle(model.lastPress != nil ? Studio.white.opacity(0.92) : Studio.silver.opacity(0.88))
+        .lineLimit(1)
+        .minimumScaleFactor(0.82)
+      Spacer(minLength: 0)
+    }
+    .padding(.horizontal, 12)
+    .frame(height: 30)
+    .background(Color.white.opacity(0.04), in: .rect(cornerRadius: 8))
+    .accessibilityIdentifier("live.feedback")
   }
 
   private var footer: some View {

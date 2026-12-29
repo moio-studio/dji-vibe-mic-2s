@@ -45,6 +45,16 @@ extension MenuApp {
     for status in DeviceStatus.allCases {
       checkTriple(status.text(in: .chinese), status.text(in: .english), status.text(in: .japanese))
     }
+    for action in TapAction.allCases {
+      checkTriple(
+        action.compactTitle(.chinese), action.compactTitle(.english), action.compactTitle(.japanese))
+      let sent = LivePress(action: action, outcome: .sent(Shortcut(63)), timestamp: Date(timeIntervalSince1970: 0))
+      precondition(sent.wasSent)
+      checkTriple(sent.text(in: .chinese), sent.text(in: .english), sent.text(in: .japanese))
+      let selfFocus = LivePress(action: action, outcome: .skipped(.selfFocused), timestamp: Date(timeIntervalSince1970: 0))
+      precondition(!selfFocus.wasSent)
+      checkTriple(selfFocus.text(in: .chinese), selfFocus.text(in: .english), selfFocus.text(in: .japanese))
+    }
 
     let suite = "VibeMic2S.LanguageCheck.\(UUID().uuidString)"
     let defaults = UserDefaults(suiteName: suite)!
